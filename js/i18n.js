@@ -204,7 +204,62 @@
       a_therapist_activated: "تفعيل حساب معالج برمز OTP",
       a_demo_reset: "إعادة ضبط بيانات العرض",
       a_seed: "تهيئة بيانات العرض التجريبية",
-      actor_customer: "العميل", actor_admin: "الإدارة", actor_system: "النظام"
+      actor_customer: "العميل", actor_admin: "الإدارة", actor_system: "النظام",
+      // Round 2
+      booked_cash: "محجوز — نقدي", booked_ins: "محجوز — تأمين", booked_mixed: "محجوز",
+      lg_booked_cash: "محجوز نقدي", lg_booked_ins: "محجوز تأمين",
+      live_sync_hint: "يتحدّث الجدول مباشرة عند أي حجز من أي صفحة.",
+      pick_head_day: "اختر يوم الاستشارة (الاثنين أو الأربعاء)",
+      today_lbl: "اليوم",
+      mode_new_pkg: "حجز باقة جديدة",
+      lookup_title: "رصيد باقتي",
+      lookup_sub: "أدخل رقم جوالك المسجّل لعرض رصيد باقتك وحجز جلستك التالية.",
+      demo_returning: "للتجربة السريعة — عملاء سابقون (تجريبي):",
+      upcoming_visits: "المواعيد القادمة", past_visits: "الزيارات السابقة",
+      no_upcoming: "لا توجد مواعيد قادمة.", no_past: "لا توجد زيارات سابقة.",
+      reserved_n: "محجوزة قادمة: {n}",
+      balance_reserved_full: "جميع الجلسات المتبقية محجوزة في مواعيد قادمة.",
+      change_client: "تغيير العميل",
+      next_pick_title: "اختر تاريخ ووقت الجلسة التالية",
+      next_type: "نوع الجلسة التالية",
+      confirm_next: "تأكيد حجز الجلسة التالية",
+      confirm_online: "تأكيد حجز الاستشارة الأونلاين",
+      pdpl_on_file: "موافقة الخصوصية (PDPL) مسجّلة في ملفك بتاريخ {d}.",
+      pdpl_recorded: "تاريخ موافقة الخصوصية (PDPL)",
+      err_head_day: "الاستشارة الأونلاين متاحة أيام الاثنين والأربعاء فقط.",
+      book_online_balance: "حجز استشارة أونلاين مع رئيس القسم",
+      saved_prefs: "بياناتك المحفوظة",
+      online_for_all: "متاحة لجميع العملاء (نقدي وتأمين).",
+      a_online_booked: "حجز استشارة أونلاين مع رئيس القسم",
+      btn_next: "التالي", btn_back: "رجوع", err_mode: "يرجى اختيار نوع الموعد.",
+      hero_title2: "العلاج الطبيعي والاستشفاء العضلي",
+      hero_sub2: "احجز زيارتك المنزلية أو استشارتك الأونلاين مع رئيس قسم العلاج الطبيعي في خطوات بسيطة.",
+      w1_title: "اختر المسار", w2_title: "اختر الباقة", w3_title: "التفضيلات والموعد", w4_title: "البيانات والتأكيد",
+      track_inj_desc: "جلسات علاج طبيعي وتأهيل منزلي، ابتداءً من 250 ر.س",
+      track_rec_desc: "خطط تعافٍ واستشفاء عضلي منزلي، ابتداءً من 500 ر.س",
+      how_title: "كيف يسير البرنامج",
+      how_1: "احجز زيارتك المنزلية الأولى في الوقت والحي المناسبين لك.",
+      how_2: "يقيّم الأخصائي حالتك ويضع خطة استشفاء عضلي مخصصة.",
+      how_3: "تُحفظ زيارات باقتك المتبقية كرصيد، وتحجز الزيارة التالية بضغطة واحدة.",
+      online_channel_ins: "تأمين",
+      // Round 2 — customer gender & drill-down
+      pg_title: "حدد جنسك",
+      pg_male: "ذكر", pg_female: "أنثى",
+      pg_required: "يرجى تحديد الجنس أولاً (ذكر أو أنثى).",
+      patient_gender: "جنس العميل",
+      home_section: "الزيارات المنزلية فقط",
+      online_section: "خدمة مستقلة",
+      assigned_therapist: "المعالج المخصص لك",
+      same_gender_note: "يُخصص لك معالج من نفس الجنس تلقائياً.",
+      first_only_note: "تحجز الجلسة الأولى فقط الآن، وتُحفظ باقي الجلسات في رصيدك بصفحة المواعيد.",
+      w3_home_title: "حجز الجلسة الأولى",
+      w2_online_title: "موعد الاستشارة الأونلاين",
+      payer_q: "هل أنت عميل نقدي أم تأمين؟",
+      win_afternoon: "الفترة المسائية 14:00 - 16:00",
+      win_evening: "الفترة الليلية 20:00 - 22:00",
+      start_from: "ابتداءً من",
+      consult_details: "بيانات الاستشارة والموافقة",
+      err_gender_store: "يرجى تحديد الجنس أولاً.",
     },
     en: {
       brand_ekc: "EKC",
@@ -396,7 +451,62 @@
       a_therapist_activated: "Therapist account activated via OTP",
       a_demo_reset: "Demo data reset",
       a_seed: "Demo data initialized",
-      actor_customer: "Customer", actor_admin: "Admin", actor_system: "System"
+      actor_customer: "Customer", actor_admin: "Admin", actor_system: "System",
+      // Round 2
+      booked_cash: "Booked — Cash", booked_ins: "Booked — Insurance", booked_mixed: "Booked",
+      lg_booked_cash: "Booked (Cash)", lg_booked_ins: "Booked (Insurance)",
+      live_sync_hint: "The schedule updates live whenever a booking is made from any page.",
+      pick_head_day: "Choose a consultation day (Monday or Wednesday)",
+      today_lbl: "Today",
+      mode_new_pkg: "New Package Booking",
+      lookup_title: "My Package Balance",
+      lookup_sub: "Enter your registered mobile number to view your package balance and book your next session.",
+      demo_returning: "Quick demo — returning clients (mock):",
+      upcoming_visits: "Upcoming appointments", past_visits: "Past visits",
+      no_upcoming: "No upcoming appointments.", no_past: "No past visits.",
+      reserved_n: "Booked upcoming: {n}",
+      balance_reserved_full: "All remaining sessions are already booked in upcoming appointments.",
+      change_client: "Change client",
+      next_pick_title: "Choose the date and time of your next session",
+      next_type: "Next session type",
+      confirm_next: "Confirm Next Session",
+      confirm_online: "Confirm Online Consultation",
+      pdpl_on_file: "Your privacy consent (PDPL) is recorded in your file on {d}.",
+      pdpl_recorded: "Privacy consent (PDPL) date",
+      err_head_day: "Online consultations are available on Monday and Wednesday only.",
+      book_online_balance: "Book an online consultation with the Head of Physiotherapy",
+      saved_prefs: "Your saved details",
+      online_for_all: "Available to all clients (Cash and Insurance).",
+      a_online_booked: "Online consultation booked with Head of Physiotherapy",
+      btn_next: "Next", btn_back: "Back", err_mode: "Please choose the appointment type.",
+      hero_title2: "Physiotherapy & Muscle Recovery",
+      hero_sub2: "Book your home visit or online consultation with the Head of Physiotherapy in a few simple steps.",
+      w1_title: "Choose Track", w2_title: "Choose Package", w3_title: "Preferences & Appointment", w4_title: "Details & Confirmation",
+      track_inj_desc: "Home physiotherapy and rehabilitation sessions, starting from SAR 250",
+      track_rec_desc: "Home recovery and muscle recovery plans, starting from SAR 500",
+      how_title: "How it works",
+      how_1: "Book your first home visit at the time and district that suit you.",
+      how_2: "The therapist assesses your condition and sets a personalized muscle recovery plan.",
+      how_3: "Your remaining package visits are kept as balance, and you book the next visit in one tap.",
+      online_channel_ins: "Insurance",
+      // Round 2 — customer gender & drill-down
+      pg_title: "Select your gender",
+      pg_male: "Male", pg_female: "Female",
+      pg_required: "Please select your gender first (Male or Female).",
+      patient_gender: "Client gender",
+      home_section: "Home Visits Only",
+      online_section: "Separate service",
+      assigned_therapist: "Your assigned therapist",
+      same_gender_note: "A therapist of the same gender is assigned to you automatically.",
+      first_only_note: "Book your 1st session only now; remaining sessions stay in your Appointments balance.",
+      w3_home_title: "Book the 1st Session",
+      w2_online_title: "Online Consultation Appointment",
+      payer_q: "Are you a Cash or Insurance client?",
+      win_afternoon: "Afternoon 14:00 - 16:00",
+      win_evening: "Evening 20:00 - 22:00",
+      start_from: "Starting from",
+      consult_details: "Consultation details & consent",
+      err_gender_store: "Please select your gender first.",
     }
   };
 
@@ -429,6 +539,7 @@
     root.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
     root.querySelectorAll("[data-i18n-ph], [data-i18n-placeholder]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph") || el.getAttribute("data-i18n-placeholder"))); });
     root.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
+    document.querySelectorAll("#site-header [data-i18n-nav]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n-nav")); });
     root.querySelectorAll("[data-lang-btn]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-lang-btn") === lang); });
   }
 
@@ -473,8 +584,8 @@
     var pages = [["customer", "index.html", "portal_customer"], ["therapist", "therapist.html", "portal_therapist"], ["admin", "admin.html", "portal_admin"]];
     host.className = "site-header";
     host.innerHTML = '<div class="container header-inner">' +
-      '<div class="brand"><span class="logo">Well.</span><span class="sep">|</span><span class="ekc">EKC</span><span class="portal-name">' + esc(t("title_" + portal)) + '</span></div>' +
-      '<nav class="portal-nav">' + pages.map(function (p) { return '<a href="' + p[1] + '" class="' + (p[0] === portal ? "active" : "") + '">' + esc(t(p[2])) + '</a>'; }).join("") + '</nav>' +
+      '<div class="brand"><span class="logo">Well.</span><span class="sep">|</span><span class="ekc">EKC</span><span class="portal-name" data-i18n-nav="title_' + portal + '">' + esc(t("title_" + portal)) + '</span></div>' +
+      '<nav class="portal-nav">' + pages.map(function (p) { return '<a href="' + p[1] + '" class="' + (p[0] === portal ? "active" : "") + '" data-i18n="' + p[2] + '" data-i18n-nav="' + p[2] + '">' + esc(t(p[2])) + '</a>'; }).join("") + '</nav>' +
       '<div class="lang-switch"><button type="button" data-lang-btn="ar">العربية</button><button type="button" data-lang-btn="en">EN</button></div>' +
       '</div>';
 

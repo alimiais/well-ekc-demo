@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css">
+<link rel="stylesheet" href="css/well-theme.css?v=3">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -23,6 +23,12 @@
 .cell.ins{background:var(--teal-bg);border:1px solid #a9dfd4;color:#0b7a6b}
 .cell.online{background:var(--purple);border:1px solid var(--purple);color:#fff}
 .cell .cn{font-weight:600;line-height:1.3}
+.day-pills{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
+.day-pills button{flex:none;min-width:84px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 12px;cursor:pointer;text-align:center;line-height:1.3}
+.day-pills button b{display:block;font-size:14px;color:var(--indigo)}
+.day-pills button small{display:block;font-size:12px;color:var(--muted)}
+.day-pills button.active{background:var(--purple);border-color:var(--purple)}
+.day-pills button.active b,.day-pills button.active small{color:#fff}
 .login-note{background:var(--ivory);border-radius:16px;padding:10px 14px;font-size:13px;margin-top:12px}
 
 </style>
@@ -51,8 +57,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js"></script>
-<script src="js/store.js"></script>
+<script src="js/i18n.js?v=3"></script>
+<script src="js/store.js?v=3"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -63,7 +69,14 @@
   function statusBadge(s){ var c={scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[s]||""; return '<span class="badge '+c+'">'+esc(t("st_"+s))+'</span>'; }
   function chBadge(c){ return '<span class="badge '+(c==="insurance"?"ins":"cash")+'">'+esc(t("ch_"+c))+'</span>'; }
   function therName(id){ return id==="HEAD" ? t("head_label") : L(Store.therapistName(id)); }
-  function findBk(tid,date,time){ return Store.data.bookings.filter(function(b){ return b.therapistId===tid && b.date===date && b.time===time && b.status!=="cancelled"; })[0]; }
+  function findBk(tid,date,time){ return Store.slotBooking(tid,date,time); }
+  function shortDate(d){ var p=d.split("-"); return p[2]+"/"+p[1]; }
+  function dayPillsHtml(sel){
+    var td=Store.today();
+    return '<div class="day-pills">'+Store.headDates(6).map(function(d){
+      return '<button type="button" data-hday="'+d+'" class="'+(d===sel?"active":"")+'"><b>'+esc(t("day_"+weekday(d)))+'</b><small>'+shortDate(d)+(d===td?' · '+esc(t("today_lbl")):'')+'</small></button>';
+    }).join("")+'</div>';
+  }
 
   function renderStats(){
     var td=Store.today();
@@ -79,25 +92,30 @@
   function cellHtml(b, cls){
     if(!b) return '<div class="cell">'+esc(t("lg_available"))+'</div>';
     var p=Store.patient(b.patientId);
-    return '<div class="cell '+(cls||(b.channel==="insurance"?"ins":"cash"))+(b.status==="completed"?" done":"")+'" data-bk="'+b.id+'"><span class="cn">'+esc(L(p.name))+'</span><span>'+esc(t("st_"+b.status))+'</span></div>';
+    return '<div class="cell '+(cls||(b.channel==="insurance"?"ins":"cash"))+(b.status==="completed"?" done":"")+'" data-bk="'+b.id+'"><span class="cn">'+esc(L(p.name))+'</span><span>'+esc(t(b.channel==="insurance"?"booked_ins":"booked_cash"))+' · '+esc(t("st_"+b.status))+'</span></div>';
   }
   function renderSchedule(){
+    Store.reload();
     var ths=Store.data.therapists;
     var rows=Store.homeSlots().map(function(time){
       return '<tr><td class="t">'+time+'</td>'+ths.map(function(th){ return '<td>'+cellHtml(findBk(th.id,schedDate,time))+'</td>'; }).join("")+'</tr>';
     }).join("");
-    var isHead = Store.headDays.indexOf(weekday(headDate))>=0;
-    var head = isHead ? '<div class="slots">'+Store.headSlots().map(function(time){
-        var b=findBk("HEAD",headDate,time);
-        return b ? '<button type="button" class="slot selected" data-bk="'+b.id+'" style="background:var(--indigo);border-color:var(--indigo)">'+time+'<small style="color:#fff">'+esc(L(Store.patient(b.patientId).name))+'</small></button>'
-                 : '<div class="slot" style="cursor:default">'+time+'<small>'+esc(t("lg_available"))+'</small></div>';
-      }).join("")+'</div>' : '<div class="empty">'+esc(t("not_head_day"))+'</div>';
+    if(!Store.isHeadDay(headDate)) headDate = Store.headDates(1)[0];
+    var head = '<div class="slots">'+Store.headSlotState(headDate).map(function(s){
+        var b=s.booking;
+        return b ? '<button type="button" class="slot bk-online" data-bk="'+b.id+'" style="background:var(--indigo);border-color:var(--indigo);color:#fff">'+s.time+'<small style="color:#fff">'+esc(L(Store.patient(b.patientId).name))+' · '+esc(t("ch_"+b.channel))+'</small></button>'
+                 : '<div class="slot" style="cursor:default" aria-disabled="true">'+s.time+'<small>'+esc(t("lg_available"))+'</small></div>';
+      }).join("")+'</div>';
+    var pend = Store.data.insurance.filter(function(r){ return r.status==="pending"; }).length;
     return '<div class="card"><div class="card-head"><h2>'+esc(t("master_schedule"))+'</h2><label class="field" style="margin:0"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="schedDate" value="'+schedDate+'"></label></div>'+
       '<div class="small muted" style="margin-bottom:6px">'+esc(I18N.fmtDate(schedDate))+' · '+esc(t("slots_home_hint"))+'</div>'+
-      '<div class="legend"><span><i style="background:#f4fbf6"></i>'+esc(t("lg_available"))+'</span><span><i style="background:#ece6ff"></i>'+esc(t("lg_cash"))+'</span><span><i style="background:#e3f6f2"></i>'+esc(t("lg_ins"))+'</span></div>'+
+      '<div class="legend"><span><i style="background:#f4fbf6"></i>'+esc(t("lg_available"))+'</span><span><i style="background:#ece6ff"></i>'+esc(t("lg_booked_cash"))+'</span><span><i style="background:#e3f6f2"></i>'+esc(t("lg_booked_ins"))+'</span><span class="muted">· '+esc(t("live_sync_hint"))+'</span></div>'+
+      (pend?'<div class="small muted" style="margin-bottom:6px"><span class="badge warn">'+esc(t("stats_pending"))+': '+pend+'</span> '+esc(t("ins_created"))+'</div>':'')+
       '<div class="sched-wrap"><table class="sched"><thead><tr><th></th>'+ths.map(function(th){ return '<th>'+esc(th.id)+'<br><span class="small muted">'+esc(L(th.name))+'</span></th>'; }).join("")+'</tr></thead><tbody>'+rows+'</tbody></table></div></div>'+
-      '<div class="card"><div class="card-head"><h2>'+esc(t("head_schedule"))+'</h2><label class="field" style="margin:0"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="headDate" value="'+headDate+'"></label></div>'+
-      '<p class="small muted">'+esc(t("head_hint"))+' · '+esc(I18N.fmtDate(headDate))+'</p>'+head+'</div>';
+      '<div class="card"><div class="card-head"><h2>'+esc(t("head_schedule"))+'</h2></div>'+
+      '<p class="small muted">'+esc(t("head_hint"))+' '+esc(t("online_for_all"))+'</p>'+
+      '<p class="small muted">'+esc(t("pick_head_day"))+'</p>'+dayPillsHtml(headDate)+
+      '<p class="small"><b>'+esc(I18N.fmtDate(headDate))+'</b> · '+esc(t("booked"))+': '+Store.headSlotState(headDate).filter(function(s){return !s.free;}).length+' / 12</p>'+head+'</div>';
   }
   function renderInsurance(){
     var list=Store.data.insurance;
@@ -113,7 +131,7 @@
       var bks=Store.data.bookings.filter(function(b){ return b.patientId===p.id; });
       var notes=bks.filter(function(b){ return b.note; });
       return '<div class="item" style="align-items:flex-start"><div class="grow"><b>'+esc(L(p.name))+'</b> <span class="small muted">'+esc(p.id)+'</span><div class="meta-row">'+chBadge(p.channel)+'<span class="badge">'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</span>'+
-        '<span class="badge">'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</span>'+(p.district?'<span class="badge">'+esc(t("d_"+p.district))+'</span>':'')+'</div>'+
+        '<span class="badge">'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</span>'+(p.pdplConsentAt?'<span class="badge ok">'+esc(t("pdpl_recorded"))+': '+esc(I18N.fmtDateTime(p.pdplConsentAt))+'</span>':'')+(p.district?'<span class="badge">'+esc(t("d_"+p.district))+'</span>':'')+'</div>'+
         '<div style="margin-top:8px"><span class="small muted">'+esc(t("prev_notes"))+'</span>'+(notes.length?'<ul class="timeline" style="margin-top:4px">'+notes.map(function(b){ return '<li class="note"><div class="when">'+esc(I18N.fmtDate(b.date))+' · '+esc(therName(b.therapistId))+'</div><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.text))+'</li>'; }).join("")+'</ul>':'<div class="small muted">'+esc(t("no_notes"))+'</div>')+'</div></div></div>';
     }).join("")+'</div></div>';
   }
@@ -134,7 +152,7 @@
   }
   function bind(){
     var sd=$("schedDate"); if(sd) sd.onchange=function(){ schedDate=this.value||Store.today(); render(); };
-    var hd=$("headDate"); if(hd) hd.onchange=function(){ headDate=this.value||headDate; render(); };
+    document.querySelectorAll("[data-hday]").forEach(function(b){ b.onclick=function(){ headDate=b.dataset.hday; render(); }; });
     document.querySelectorAll("[data-bk]").forEach(function(el){ el.style.cursor="pointer"; el.onclick=function(){ showBk(el.dataset.bk); }; });
     document.querySelectorAll("[data-ins]").forEach(function(el){ el.onclick=function(){ Store.setInsurance(el.dataset.ins, el.dataset.act); if(el.dataset.act==="approved") I18N.toast(t("ins_approved_msg")); render(); }; });
     document.querySelectorAll("[data-th]").forEach(function(el){ el.onclick=function(){ var th=Store.therapist(el.dataset.th); Store.setTherapistStatus(th.id, th.status==="active"?"suspended":"active"); render(); }; });
@@ -148,7 +166,7 @@
   function showBk(id){
     var b=Store.booking(id), p=Store.patient(b.patientId);
     $("bkBody").innerHTML='<div class="card"><dl class="kv"><dt>'+esc(t("booking_id"))+'</dt><dd>'+esc(b.id)+'</dd><dt>'+esc(t("lbl_name"))+'</dt><dd>'+esc(L(p.name))+'</dd><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd>'+
-      '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+
+      '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd><dt>'+esc(t("package_balance"))+'</dt><dd>'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</dd></dl><div style="margin-top:8px">'+statusBadge(b.status)+'</div>'+
       (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.text))+'</div>':'')+'</div>';
     $("bkOverlay").classList.remove("hidden");
@@ -162,6 +180,8 @@
     $("tabBody").innerHTML = {schedule:renderSchedule, insurance:renderInsurance, patients:renderPatients, therapists:renderTherapists, audit:renderAudit}[tab]();
     bind(); I18N.applyDom();
   }
+  window.addEventListener("storage", function(ev){ if(ev.key===null || ev.key===Store.KEY){ Store.reload(); render(); } });
+  window.addEventListener("pageshow", function(){ Store.reload(); render(); });
   I18N.renderHeader("admin");
   I18N.onChange(render);
   render();

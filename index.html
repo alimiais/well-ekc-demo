@@ -8,69 +8,159 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css">
+<link rel="stylesheet" href="css/well-theme.css?v=3">
 <style>
+body.cust{background:var(--ivory)}
+body.cust .hero{background:linear-gradient(135deg,#3b1fa8 0%,#5b2fd6 50%,var(--purple) 100%);border-radius:28px;padding:28px 22px}
+body.cust .btn:not(.secondary):not(.ghost):not(.danger):not(.success){background:var(--indigo)}
+body.cust .btn:not(.secondary):not(.ghost):not(.danger):not(.success):hover{background:var(--indigo-2)}
+body.cust .demo-banner{background:#fff}
+.track-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.track-cards{grid-template-columns:1fr}}
+.tcard{border:2px solid transparent;border-radius:24px;padding:20px 18px;cursor:pointer;background:var(--cream);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:6px;min-height:130px;justify-content:center;position:relative;transition:border-color .15s,transform .05s}
+.tcard:active{transform:scale(.99)}
+.tcard:hover{border-color:var(--purple)}
+.tcard .tt{font-weight:700;font-size:18px;color:var(--indigo)}
+.tcard .td{font-size:13px;color:var(--muted)}
+.tcard .go{position:absolute;inset-inline-end:16px;top:50%;transform:translateY(-50%);color:var(--purple);font-size:22px}
+.tcard.online{background:#fff;border:1px dashed var(--soft);margin-top:12px;min-height:0;padding:16px 18px}
+.tcard.online .tt{font-size:16px}
+.pk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.pk-grid{grid-template-columns:1fr}}
+.pk{background:#fff;border:2px solid var(--line);border-radius:24px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow-sm);position:relative}
+.pk:hover,.pk.selected{border-color:var(--purple)}
+.pk .pkname{font-weight:700;font-size:16px;color:var(--indigo)}
+.pk .pkmeta{font-size:13px;color:var(--muted)}
+.pk .pkprice{margin-top:auto;display:flex;align-items:baseline;gap:6px}
+.pk .pkprice b{font-size:24px;color:var(--indigo-2)}
+.pk .pkprice s{color:var(--muted);font-size:13px}
+.pk .badge.pink{align-self:flex-start}
+.how{background:var(--cream);border-radius:20px;padding:14px 16px;margin-top:14px}
+.how h3{font-size:15px}
+.how ol{margin:6px 0 0;padding-inline-start:20px;font-size:14px}
+.how li{margin:3px 0}
+.gender-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.gcard{border:2px solid var(--line);border-radius:18px;background:#fff;padding:10px 12px;cursor:pointer;display:flex;gap:10px;align-items:center;text-align:start}
+.gcard.selected{border-color:var(--purple);background:#faf7ff}
+.gcard .avatar{width:40px;height:40px;font-size:14px}
+.gcard b{display:block;font-size:15px}
+.gcard small{color:var(--muted);font-size:12px}
+.prefs{display:grid;gap:12px;margin-bottom:14px}
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
 .step .card-head h2{display:flex;align-items:center}
-.th-pick{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media(max-width:640px){.th-pick{grid-template-columns:1fr}}
-.th-pick .ther-card{padding:18px}
-.stat{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow-sm)}
-.stat b{display:block;font-size:24px;color:var(--indigo-2)}
-.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-@media(max-width:640px){.grid-4{grid-template-columns:1fr 1fr}}
-.cell.ins{background:var(--teal-bg);border:1px solid #a9dfd4;color:#0b7a6b}
-.cell.online{background:#e6efff;border:1px solid #bcd0f7;color:#2451b8}
-.cell.done{opacity:.7}
-.flow-step .btn{margin-top:8px}
+.mode-switch{margin-bottom:16px}
+.mode-switch button{font-size:14px}
+@media(max-width:480px){.mode-switch button{font-size:13px;padding:8px 6px}}
+.day-pills{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;-webkit-overflow-scrolling:touch}
+.day-pills button{flex:none;min-width:84px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:8px 12px;cursor:pointer;text-align:center;line-height:1.3}
+.day-pills button b{display:block;font-size:14px;color:var(--indigo)}
+.day-pills button small{display:block;font-size:12px;color:var(--muted)}
+.day-pills button.active{background:var(--purple);border-color:var(--purple)}
+.day-pills button.active b,.day-pills button.active small{color:#fff}
+.slot.booked.bk-cash,.slot:disabled.bk-cash{background:#ece6ff;border-color:#c9bafc;color:#4a2bbd}
+.slot.booked.bk-ins,.slot:disabled.bk-ins{background:var(--teal-bg);border-color:#9adfd3;color:#0b6f61}
+.slot.booked.bk-cash small,.slot.booked.bk-ins small{color:inherit;opacity:.85}
+.bal-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:640px){.bal-grid{grid-template-columns:1fr}}
+.visit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:14px;margin-top:6px}
+.wiz-nav{display:flex;gap:10px;margin-top:16px}
+.wiz-nav .btn{flex:1}
+.wiz-nav .btn.secondary{flex:0 0 34%}
+.step.wiz-in{animation:wizin .22s ease}
+@keyframes wizin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.stepper .st{cursor:default}
+.visit .vt{font-weight:700;color:var(--indigo-2)}
+.lookup-row{display:flex;gap:8px;align-items:flex-end}
+.lookup-row label{flex:1;margin:0}
+
+/* Round 2 polish */
+.pg-box{background:#fff;border-radius:24px;padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.pg-box .pg-lbl{font-weight:700;color:var(--indigo);font-size:15px;display:block;margin-bottom:8px}
+.pg-pills{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pg-pills button{border:2px solid var(--line);background:var(--cream);border-radius:999px;padding:11px 12px;font:inherit;font-weight:600;color:var(--indigo);cursor:pointer}
+.pg-pills button.active{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.pg-box.need{outline:2px solid #e0457b}
+.sec-lbl{font-weight:700;color:var(--indigo);font-size:14px;margin:2px 2px 10px;display:flex;align-items:center;gap:8px}
+.sec-lbl::after{content:"";flex:1;height:1px;background:var(--line)}
+.online-sep{margin-top:18px}
+.tcard.online{margin-top:0;border:2px solid #d9ccff;background:#fff}
+.tcard .from{font-size:13px;color:var(--purple);font-weight:600}
+.first-note{background:#f1ecff;border-radius:16px;padding:10px 14px;font-size:14px;color:var(--indigo);margin-bottom:14px;line-height:1.6}
+.assigned{display:flex;gap:12px;align-items:center;background:var(--cream);border-radius:18px;padding:10px 14px}
+.assigned .avatar{width:42px;height:42px}
+.assigned small{display:block;color:var(--muted);font-size:12px}
+.assigned b{color:var(--indigo)}
+.win-title{font-weight:700;color:var(--indigo);font-size:14px;margin:12px 0 6px}
+.payer-pills{margin-bottom:6px}
 </style>
 </head>
-<body>
+<body class="cust">
 <header id="site-header"></header>
 <main class="container">
 
 <div class="demo-banner" data-i18n="demo_banner"></div>
 <section class="hero">
   <span class="eyebrow">Empathic Kinetic Care</span>
-  <h1 data-i18n="hero_title"></h1>
-  <p data-i18n="hero_sub"></p>
+  <h1 data-i18n="hero_title2"></h1>
+  <p data-i18n="hero_sub2"></p>
 </section>
+
+<div class="seg mode-switch" id="viewSeg"></div>
+
+<div id="newView">
+<div class="pg-box" id="pgBox">
+  <span class="pg-lbl" data-i18n="pg_title"></span>
+  <div class="pg-pills" id="pgPills"></div>
+  <div class="error hidden" id="pgErr" style="margin-top:8px"></div>
+</div>
+
 <div class="stepper" id="stepper"></div>
 
 <section class="step" id="s1">
   <div class="card">
-    <div class="card-head"><h2><span class="step-num">1</span><span data-i18n="s1_title"></span></h2></div>
-    <div class="track-grid" id="tracks"></div>
+    <div class="sec-lbl" data-i18n="home_section"></div>
+    <div class="track-cards" id="trackCards"></div>
+  </div>
+  <div class="card online-sep">
+    <div class="sec-lbl" data-i18n="online_section"></div>
+    <div id="onlineCard"></div>
   </div>
 </section>
 
-<section class="step locked" id="s2">
+<section class="step" id="s2">
   <div class="card">
-    <div class="card-head"><h2><span class="step-num">2</span><span data-i18n="s2_title"></span></h2></div>
-    <div class="choices grid-2" id="modes"></div>
-    <div id="homeOpts" class="hidden" style="margin-top:14px">
+    <div class="card-head"><h2><span class="step-num">2</span><span data-i18n="w2_title"></span></h2><span class="badge" id="s2Track"></span></div>
+    <div class="pk-grid" id="pkgCards"></div>
+    <div id="howWrap"></div>
+    <div class="wiz-nav"><button type="button" class="btn secondary" id="s2Back" data-i18n="btn_back"></button></div>
+  </div>
+</section>
+
+<section class="step" id="s3">
+  <div class="card">
+    <div class="card-head"><h2><span class="step-num">3</span><span data-i18n="w3_home_title"></span></h2>
+      <label class="field" style="margin:0" id="dateWrap"><span class="small" data-i18n="lbl_date"></span><input type="date" id="date"></label></div>
+    <div class="first-note" id="firstNote"></div>
+    <div id="homeOpts" class="prefs hidden">
       <div class="grid-2">
-        <div><span class="small muted" data-i18n="lbl_gender"></span><div class="seg" id="genderSeg" style="margin-top:6px"></div></div>
-        <label class="field"><span data-i18n="lbl_district"></span><select id="district"></select></label>
+        <div><span class="small muted" data-i18n="assigned_therapist"></span><div class="assigned" id="assignedTh" style="margin-top:6px"></div></div>
+        <label class="field" style="margin:0"><span data-i18n="lbl_district"></span><select id="district"></select></label>
       </div>
     </div>
-    <p id="onlineHint" class="small muted hidden" style="margin-top:12px" data-i18n="online_days_hint"></p>
-  </div>
-</section>
-
-<section class="step locked" id="s3">
-  <div class="card">
-    <div class="card-head"><h2><span class="step-num">3</span><span data-i18n="s3_title"></span></h2>
-      <label class="field" style="margin:0"><span class="small" data-i18n="lbl_date"></span><input type="date" id="date"></label></div>
+    <div id="payerWrap" class="hidden"><span class="small muted" data-i18n="payer_q"></span><div class="pg-pills payer-pills" id="payerPills" style="margin-top:6px"></div></div>
+    <div id="headDaysWrap" class="hidden"><p class="small muted"><span data-i18n="pick_head_day"></span> <span data-i18n="online_for_all"></span></p><div class="day-pills" id="headDays"></div></div>
     <p class="small muted" id="slotHint"></p>
     <div class="slots" id="slots"></div>
+    <div class="legend" id="slotLegend"></div>
+    <div class="error hidden" id="s3Err"></div>
+    <div class="wiz-nav"><button type="button" class="btn secondary" id="s3Back" data-i18n="btn_back"></button><button type="button" class="btn" id="s3Next" data-i18n="btn_next"></button></div>
   </div>
 </section>
 
 <section class="step locked" id="s4">
   <div class="card" id="formCard">
-    <div class="card-head"><h2><span class="step-num">4</span><span data-i18n="s4_title"></span></h2></div>
+    <div class="card-head"><h2><span class="step-num" id="s4Num">4</span><span data-i18n="s4_title" id="s4Title"></span></h2></div>
     <div class="summary" id="summary" style="margin-bottom:14px"></div>
     <div class="grid-2">
       <label class="field"><span><span data-i18n="lbl_name"></span> <span class="req">*</span></span><input type="text" id="pname" data-i18n-ph="ph_name"></label>
@@ -79,7 +169,7 @@
     <label class="field"><span data-i18n="lbl_note"></span><textarea id="pnote"></textarea></label>
     <label class="check"><input type="checkbox" id="pdpl"><span data-i18n="pdpl"></span></label>
     <div class="error hidden" id="err"></div>
-    <div class="btn-row" style="margin-top:14px"><button class="btn block" id="confirmBtn" data-i18n="confirm_booking"></button></div>
+    <div class="wiz-nav"><button type="button" class="btn secondary" id="s4Back" data-i18n="btn_back"></button><button type="button" class="btn" id="confirmBtn" data-i18n="confirm_booking"></button></div>
   </div>
   <div class="card confirm hidden" id="confirmCard">
     <div class="tick">✓</div>
@@ -89,97 +179,372 @@
     <div class="btn-row" style="justify-content:center;margin-top:14px"><button class="btn secondary" id="newBtn" data-i18n="new_booking"></button></div>
   </div>
 </section>
+</div>
+
+<div id="balView" class="hidden">
+  <div class="card" id="lookupCard">
+    <div class="card-head"><h2 data-i18n="lookup_title"></h2></div>
+    <p class="small muted" data-i18n="lookup_sub"></p>
+    <div class="lookup-row">
+      <label class="field"><span data-i18n="lbl_mobile"></span><input type="tel" id="lkMobile" inputmode="numeric" maxlength="13" dir="ltr" data-i18n-ph="ph_mobile"></label>
+      <button class="btn" id="lkBtn" data-i18n="lookup_btn" style="margin-bottom:0"></button>
+    </div>
+    <div class="error hidden" id="lkErr"></div>
+    <p class="small muted" style="margin-top:14px" data-i18n="demo_returning"></p>
+    <div class="chips" id="lkChips"></div>
+  </div>
+  <div id="balBody"></div>
+</div>
+
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js"></script>
-<script src="js/store.js"></script>
+<script src="js/i18n.js?v=3"></script>
+<script src="js/store.js?v=3"></script>
 <script>
 (function(){
   var t = I18N.t, L = I18N.L, esc = I18N.esc;
-  var S = { track:null, pkg:null, mode:null, gender:"m", district:"", date:Store.today(), time:null, done:null };
+  var S = { step:1, pg:null, track:null, pkg:null, mode:null, payer:null, district:"", date:Store.today(), time:null, done:null };
+  // Therapist gender is derived ONLY from the customer's own gender (strict same-gender matching)
+  function tg(){ return S.pg==="F" ? "f" : "m"; }
+  var V = "new";
+  var B = { pid:null, mode:"home", date:Store.today(), time:null, picking:false, done:null };
   var $ = function(id){ return document.getElementById(id); };
 
-  function isoWeekday(s){ var p=s.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).getDay(); }
-  function nextHeadDate(from){ return Store.nextDay(new Date(from+"T00:00:00"), Store.headDays); }
+  function isoWeekday(s){ return Store.weekday(s); }
   function pkgLabel(id){ return t(Store.pkgOf(id).nameKey); }
   function therLabel(id){ return id==="HEAD" ? t("head_label") : L(Store.therapistName(id)); }
+  function shortDate(d){ var p=d.split("-"); return p[2]+"/"+p[1]; }
+  function fmtTs(ts){ return ts ? I18N.fmtDateTime(ts) : "—"; }
 
+  /* ---------- view switcher ---------- */
+  function renderViewSeg(){
+    $("viewSeg").innerHTML = [["new","mode_new_pkg"],["balance","my_balance"]].map(function(v){
+      return '<button type="button" class="'+(V===v[0]?"active":"")+'" data-view="'+v[0]+'">'+esc(t(v[1]))+'</button>'; }).join("");
+    $("viewSeg").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ V=b.dataset.view; render(); window.scrollTo({top:0,behavior:"smooth"}); }; });
+    $("newView").classList.toggle("hidden", V!=="new");
+    $("balView").classList.toggle("hidden", V!=="balance");
+  }
+
+  /* ---------- shared slot rendering (Available / Booked Cash / Booked Insurance) ---------- */
+  function bookedLabel(ch){ return ch==="insurance" ? t("booked_ins") : ch==="mixed" ? t("booked_mixed") : t("booked_cash"); }
+  function slotsHtml(st, sel){
+    return st.map(function(s){
+      var cls = s.free ? (sel===s.time ? " selected" : "") : (" booked" + (s.channel==="insurance" ? " bk-ins" : s.channel==="mixed" ? "" : " bk-cash"));
+      var lbl = !s.free ? bookedLabel(s.channel) : (sel===s.time ? t("selected") : t("available"));
+      return '<button type="button" class="slot'+cls+'" data-t="'+s.time+'"'+(s.free?"":' disabled aria-disabled="true"')+'>'+s.time+'<small>'+esc(lbl)+'</small></button>';
+    }).join("");
+  }
+  function legendHtml(online){
+    return '<span><i style="background:#fff"></i>'+esc(t("lg_available"))+'</span>'+
+      '<span><i style="background:#ece6ff;border-color:#c9bafc"></i>'+esc(t(online?"booked":"lg_booked_cash"))+'</span>'+
+      (online?'':'<span><i style="background:#e3f6f2;border-color:#9adfd3"></i>'+esc(t("lg_booked_ins"))+'</span>')+
+      '<span class="muted">· '+esc(t("live_sync_hint"))+'</span>';
+  }
+  function dayPillsHtml(sel){
+    var td=Store.today();
+    return Store.headDates(6).map(function(d){
+      return '<button type="button" data-day="'+d+'" class="'+(d===sel?"active":"")+'"><b>'+esc(t("day_"+isoWeekday(d)))+'</b><small>'+shortDate(d)+(d===td?' · '+esc(t("today_lbl")):'')+'</small></button>';
+    }).join("");
+  }
+
+  /* ---------- new booking ---------- */
   function renderStepper(){
-    var done=[!!S.pkg, !!S.mode && (S.mode==="online"||!!S.district), !!S.time, !!S.done];
-    var cur = done.indexOf(false); if(cur<0) cur=3;
-    $("stepper").innerHTML=[1,2,3,4].map(function(n,i){ return '<div class="st '+(done[i]?"done":"")+(i===cur&&!S.done?" active":"")+'"><i></i>'+esc(t("step"+n))+'</div>'; }).join("");
+    var online = S.mode==="online";
+    var labels, cur;
+    if(online){
+      labels=[t("w1_title"), t("w2_online_title"), t("w4_title")];
+      cur = S.done ? 4 : (S.step===1 ? 1 : S.step===3 ? 2 : 3);
+    } else {
+      labels=[t("w1_title"), t("w2_title"), t("w3_home_title"), t("w4_title")];
+      cur = S.done ? 5 : S.step;
+    }
+    $("stepper").innerHTML=labels.map(function(lb,i){ var n=i+1; return '<div class="st '+(n<cur?"done":"")+(n===cur?" active":"")+'"><i></i>'+n+' · '+esc(lb)+'</div>'; }).join("");
   }
+  function renderGender(){
+    var show = V==="new" && !S.done && S.step===1;
+    $("pgBox").classList.toggle("hidden", !show);
+    if(!show) return;
+    $("pgPills").innerHTML = [["M","pg_male"],["F","pg_female"]].map(function(g){
+      return '<button type="button" data-pg="'+g[0]+'" class="'+(S.pg===g[0]?"active":"")+'" aria-pressed="'+(S.pg===g[0])+'">'+esc(t(g[1]))+'</button>'; }).join("");
+    $("pgPills").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ S.pg=b.dataset.pg; S.time=null; $("pgErr").classList.add("hidden"); $("pgBox").classList.remove("need"); render(); }; });
+  }
+  function requireGender(){
+    if(S.pg) return true;
+    $("pgErr").textContent=t("pg_required"); $("pgErr").classList.remove("hidden"); $("pgBox").classList.add("need");
+    $("pgBox").scrollIntoView({behavior:"smooth",block:"center"});
+    return false;
+  }
+  function scrollTopCard(){
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function goStep(n){ S.step=n; render(); scrollTopCard(); }
+  function arrow(){ return I18N.lang==="ar" ? "‹" : "›"; }
   function renderTracks(){
-    $("tracks").innerHTML = Store.tracks.map(function(tr){
-      return '<div class="track"><h3>'+esc(t(tr.nameKey))+'</h3><div class="pkgs">'+tr.packages.map(function(p){
-        var meta = p.sessions ? t("sessions_n",{n:p.sessions}) : t("visits_n",{n:p.visits});
-        return '<div class="pkg'+(S.pkg===p.id?" selected":"")+'" data-track="'+tr.id+'" data-pkg="'+p.id+'"><div><div class="pname">'+esc(t(p.nameKey))+(p.offer?' <span class="badge pink">'+esc(t("limited_offer"))+'</span>':'')+'</div><div class="pmeta">'+esc(meta)+'</div></div>'+
-          '<div class="price">'+(p.oldPrice?'<s>'+p.oldPrice.toLocaleString('en-US')+'</s>':'')+'<b>'+p.price.toLocaleString('en-US')+'</b> <span class="small muted">'+esc(t("sar"))+'</span></div></div>';
-      }).join("")+'</div></div>';
+    var desc = { injuries:"track_inj_desc", recovery:"track_rec_desc" };
+    $("trackCards").innerHTML = Store.tracks.map(function(tr){
+      return '<div class="tcard" role="button" tabindex="0" data-track="'+tr.id+'"><div class="tt">'+esc(t(tr.nameKey))+'</div><div class="td">'+esc(t(desc[tr.id]))+'</div><span class="go">'+arrow()+'</span></div>';
     }).join("");
-    $("tracks").querySelectorAll(".pkg").forEach(function(el){ el.onclick=function(){ S.track=el.dataset.track; S.pkg=el.dataset.pkg; render(); }; });
-  }
-  function renderModes(){
-    $("modes").innerHTML = [["home","mode_home","mode_home_desc"],["online","mode_online","mode_online_desc"]].map(function(m){
-      return '<div class="choice'+(S.mode===m[0]?" selected":"")+'" data-mode="'+m[0]+'"><div class="title">'+esc(t(m[1]))+'</div><div class="desc">'+esc(t(m[2]))+'</div></div>';
-    }).join("");
-    $("modes").querySelectorAll(".choice").forEach(function(el){ el.onclick=function(){
-      S.mode=el.dataset.mode; S.time=null;
-      if(S.mode==="online"){ S.date = nextHeadDate(Store.today()); }
-      render();
+    $("trackCards").querySelectorAll(".tcard").forEach(function(el){ el.onclick=function(){
+      if(!requireGender()) return;
+      if(S.track!==el.dataset.track){ S.pkg=null; }
+      S.track=el.dataset.track; S.mode="home"; S.time=null; goStep(2);
     }; });
-    $("genderSeg").innerHTML = [["m","gender_m"],["f","gender_f"]].map(function(g){ return '<button type="button" class="'+(S.gender===g[0]?"active":"")+'" data-g="'+g[0]+'">'+esc(t(g[1]))+'</button>'; }).join("");
-    $("genderSeg").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ S.gender=b.dataset.g; S.time=null; render(); }; });
+    $("onlineCard").innerHTML = '<div class="tcard online" data-online="1"><div class="tt">'+esc(t("mode_online"))+'</div><div class="td">'+esc(t("mode_online_desc"))+' · '+esc(t("online_for_all"))+'</div><span class="go">'+arrow()+'</span></div>';
+    $("onlineCard").querySelector(".tcard").onclick=function(){
+      if(!requireGender()) return;
+      S.track="online"; S.pkg="online"; S.mode="online"; S.time=null;
+      if(!Store.isHeadDay(S.date)) S.date=Store.headDates(1)[0];
+      S.step=2; goStep(2);
+    };
+  }
+  function renderOnline(){
+    // Screen 2C: standalone online consultation with Head of Physiotherapy
+    $("s2Track").textContent = t("mode_online");
+    var h2 = $("s2").querySelector("[data-i18n], [data-k]"); var h2t = $("s2").querySelector("h2 span:nth-child(2)");
+    h2t.setAttribute("data-i18n", "w2_online_title"); h2t.textContent = t("w2_online_title");
+    $("pkgCards").innerHTML="";
+    $("howWrap").innerHTML =
+      '<div class="first-note">'+esc(t("mode_online_desc"))+' · '+esc(t("online_for_all"))+'</div>'+
+      '<span class="small muted">'+esc(t("payer_q"))+'</span><div class="pg-pills payer-pills" id="payerPills" style="margin-top:6px"></div>'+
+      '<p class="small muted" style="margin-top:12px">'+esc(t("pick_head_day"))+'</p><div class="day-pills" id="oHeadDays"></div>'+
+      '<div id="oSlots"></div>'+
+      '<div class="legend" id="oLegend"></div><div class="error hidden" id="oErr"></div>';
+    $("payerPills").innerHTML = [["cash","ch_cash"],["insurance","ch_insurance"]].map(function(c){
+      return '<button type="button" data-c="'+c[0]+'" class="'+(S.payer===c[0]?"active":"")+'">'+esc(t(c[1]))+'</button>'; }).join("");
+    $("payerPills").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ S.payer=b.dataset.c; render(); }; });
+    if(!Store.isHeadDay(S.date)) S.date=Store.headDates(1)[0];
+    $("oHeadDays").innerHTML = dayPillsHtml(S.date);
+    $("oHeadDays").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ S.date=b.dataset.day; S.time=null; render(); }; });
+    var st = Store.headSlotState(S.date);
+    var had=S.time; ensureSelFree(st, S); if(had && !S.time) I18N.toast(t("err_taken"));
+    var aft = st.filter(function(x){ return x.time < "16:00"; }), eve = st.filter(function(x){ return x.time >= "20:00"; });
+    $("oSlots").innerHTML = '<div class="win-title">'+esc(t("win_afternoon"))+'</div><div class="slots" id="oSlotsA">'+slotsHtml(aft,S.time)+'</div>'+
+      '<div class="win-title">'+esc(t("win_evening"))+'</div><div class="slots" id="oSlotsB">'+slotsHtml(eve,S.time)+'</div>';
+    $("oLegend").innerHTML = legendHtml(true);
+    $("oSlots").querySelectorAll(".slot:not(:disabled)").forEach(function(b){ b.onclick=function(){
+      if(!S.payer){ var e=$("oErr"); e.textContent=t("payer_q"); e.classList.remove("hidden"); return; }
+      S.time=b.dataset.t; S.step=3; goStep(4);
+    }; });
+  }
+  function renderPackages(){
+    var h2t = $("s2").querySelector("h2 span:nth-child(2)"); h2t.setAttribute("data-i18n", "w2_title");
+    var tr = Store.tracks.filter(function(x){ return x.id===S.track; })[0];
+    if(!tr){ S.step=1; return renderTracks(); }
+    $("s2Track").textContent = t(tr.nameKey);
+    $("pkgCards").innerHTML = tr.packages.map(function(p){
+      var meta = p.sessions ? t("sessions_n",{n:p.sessions}) : t("visits_n",{n:p.visits});
+      return '<div class="pk'+(S.pkg===p.id?" selected":"")+'" data-pkg="'+p.id+'">'+
+        (p.offer?'<span class="badge pink">'+esc(t("limited_offer"))+'</span>':'')+
+        '<div class="pkname">'+esc(t(p.nameKey))+'</div><div class="pkmeta">'+esc(meta)+'</div>'+
+        '<div class="pkprice">'+(p.oldPrice?'<s>'+p.oldPrice.toLocaleString("en-US")+'</s>':'')+'<b>'+p.price.toLocaleString("en-US")+'</b><span class="small muted">'+esc(t("sar"))+'</span></div></div>';
+    }).join("");
+    $("pkgCards").querySelectorAll(".pk").forEach(function(el){ el.onclick=function(){ S.pkg=el.dataset.pkg; S.mode="home"; S.time=null; goStep(3); }; });
+    $("howWrap").innerHTML = S.track==="recovery" ? '<div class="how"><h3>'+esc(t("how_title"))+'</h3><ol><li>'+esc(t("how_1"))+'</li><li>'+esc(t("how_2"))+'</li><li>'+esc(t("how_3"))+'</li></ol></div>' : "";
+  }
+  function renderPrefs(){
+    var online = S.mode==="online";
+    $("homeOpts").classList.toggle("hidden", online);
+    $("firstNote").textContent = online ? t("mode_online_desc") : t("first_only_note");
+    if(online) return;
+    var g = tg();
+    var th = Store.data.therapists.filter(function(x){ return x.gender===g && x.status==="active"; })[0];
+    var nm = th ? L(th.name) : t(g==="f"?"female":"male");
+    $("assignedTh").innerHTML = '<span class="avatar '+(g==="f"?"f":"")+'">'+esc(nm.replace(/^\S+\s*/,"").charAt(0))+'</span><span><b>'+esc(nm)+(th?' <span class="small muted">'+esc(th.id)+'</span>':'')+'</b><small>'+esc(t("patient_gender"))+": "+esc(t(S.pg==="F"?"pg_female":"pg_male"))+" · "+esc(t("same_gender_note"))+'</small></span>';
     $("district").innerHTML = '<option value="">'+esc(t("choose_district"))+'</option>' + Store.districts.map(function(d){ return '<option value="'+d+'"'+(S.district===d?" selected":"")+'>'+esc(t("d_"+d))+'</option>'; }).join("");
-    $("district").onchange=function(){ S.district=this.value; render(); };
-    $("homeOpts").classList.toggle("hidden", S.mode!=="home");
-    $("onlineHint").classList.toggle("hidden", S.mode!=="online");
+    $("district").onchange=function(){ S.district=this.value; $("s3Err").classList.add("hidden"); render(); };
+  }
+  function ensureSelFree(st, obj){
+    if(obj.time && !st.some(function(s){ return s.time===obj.time && s.free; })) obj.time=null;
   }
   function renderSlots(){
     var online = S.mode==="online";
+    if(online && !Store.isHeadDay(S.date)) S.date = Store.headDates(1)[0];
     var di = $("date"); di.value=S.date; di.min=Store.today();
-    $("slotHint").textContent = online ? t("slots_online_hint") : t("slots_home_hint");
-    if(online && Store.headDays.indexOf(isoWeekday(S.date))<0){ $("slots").innerHTML='<div class="empty">'+esc(t("not_head_day"))+'</div>'; return; }
-    var st = online ? Store.headSlotState(S.date) : Store.homeSlotState(S.gender, S.date);
+    $("dateWrap").classList.toggle("hidden", online);
+    $("headDaysWrap").classList.toggle("hidden", !online);
+    if(online){
+      $("headDays").innerHTML = dayPillsHtml(S.date);
+      $("headDays").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ S.date=b.dataset.day; S.time=null; render(); }; });
+    }
+    $("slotHint").textContent = (online ? I18N.fmtDate(S.date)+" · " : "") + (online ? t("slots_online_hint") : t("slots_home_hint"));
+    var st = online ? Store.headSlotState(S.date) : Store.homeSlotState(tg(), S.date);
+    $("slotLegend").innerHTML = legendHtml(online);
     if(!online && st[0] && st[0].noTherapist){ $("slots").innerHTML='<div class="empty">'+esc(t("no_therapist"))+'</div>'; return; }
-    $("slots").innerHTML = st.map(function(s){
-      return '<button type="button" class="slot'+(s.free?"":" booked")+(S.time===s.time?" selected":"")+'" data-t="'+s.time+'"'+(s.free?"":" disabled")+'>'+s.time+'<small>'+esc(!s.free?t("booked"):(S.time===s.time?t("selected"):t("available")))+'</small></button>';
-    }).join("");
-    $("slots").querySelectorAll(".slot:not(:disabled)").forEach(function(b){ b.onclick=function(){ S.time=b.dataset.t; render(); }; });
+    var had = S.time; ensureSelFree(st, S);
+    if(had && !S.time) I18N.toast(t("err_taken"));
+    $("slots").innerHTML = slotsHtml(st, S.time);
+    $("slots").querySelectorAll(".slot:not(:disabled)").forEach(function(b){ b.onclick=function(){ S.time=b.dataset.t; $("s3Err").classList.add("hidden"); goStep(4); }; });
   }
   $("date").onchange=function(){
-    var v=this.value||Store.today();
-    if(S.mode==="online" && Store.headDays.indexOf(isoWeekday(v))<0){ v=nextHeadDate(v); I18N.toast(t("online_days_hint")); }
+    var v=this.value||Store.today(); if(v<Store.today()) v=Store.today();
     S.date=v; S.time=null; render();
   };
   function summaryHtml(extra){
     var rows=[[t("package"), pkgLabel(S.pkg)],[t("mode"), t(S.mode==="online"?"mode_online":"mode_home")]];
-    if(S.mode==="home"){ rows.push([t("lbl_gender"), t("gender_"+S.gender)]); rows.push([t("district"), S.district?t("d_"+S.district):"—"]); }
+    rows.push([t("patient_gender"), t(S.pg==="F"?"pg_female":"pg_male")]);
+    if(S.mode==="online") rows.push([t("channel"), t(S.payer==="insurance"?"ch_insurance":"ch_cash")]);
+    if(S.mode==="home"){ rows.push([t("district"), S.district?t("d_"+S.district):"—"]); }
     rows.push([t("datetime"), I18N.fmtDate(S.date)+" — "+(S.time||"—")]);
     if(extra) rows=rows.concat(extra);
     return rows.map(function(r){ return '<div><span class="muted">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join("");
   }
-  function render(){
-    var s2ok=!!S.pkg, s3ok=s2ok&&!!S.mode&&(S.mode==="online"||!!S.district), s4ok=s3ok&&!!S.time;
-    $("s2").classList.toggle("locked",!s2ok); $("s3").classList.toggle("locked",!s3ok); $("s4").classList.toggle("locked",!s4ok);
-    renderStepper(); renderTracks(); renderModes();
-    if(s3ok) renderSlots();
-    if(s4ok) $("summary").innerHTML=summaryHtml();
-    I18N.applyDom();
+  function renderNew(){
+    // keep step consistent if earlier choices were lost (e.g. slot taken from another tab)
+    if(!S.done){
+      if(!S.pg && S.step>1) S.step=1;
+      if(S.step>1 && !S.track) S.step=1;
+      if(S.step===2 && S.track==="online") S.step=3;
+      if(S.step>2 && !S.pkg) S.step=1;
+      if(S.step>3 && !S.time) S.step = S.mode==="online" ? 3 : 3;
+      if(S.step>3 && S.mode==="home" && !S.district) S.step=3;
+      if(S.step>3 && S.mode==="online" && !S.payer) S.step=3;
+    }
+    var show = S.done ? 4 : S.step;
+    if(S.mode==="online" && !S.done && S.step===3) show = 2; // online Screen 2C is rendered inside the s2 card
+    [1,2,3,4].forEach(function(n){ var el=$("s"+n); el.classList.remove("locked"); el.classList.toggle("hidden", n!==show); });
+    renderGender();
+    renderStepper();
+    if(show===1) renderTracks();
+    if(show===2){ if(S.mode==="online") renderOnline(); else renderPackages(); }
+    if(show===3){ renderPrefs(); renderSlots(); }
+    if(show===4 && !S.done){
+      var onl = S.mode==="online";
+      $("s4Num").textContent = onl ? "3" : "4";
+      $("s4Title").setAttribute("data-i18n", onl ? "consult_details" : "s4_title"); $("s4Title").textContent = t(onl ? "consult_details" : "s4_title");
+      $("summary").innerHTML=summaryHtml();
+      $("formCard").classList.remove("hidden"); $("confirmCard").classList.add("hidden");
+    }
+    if(S.done){ $("formCard").classList.add("hidden"); $("confirmCard").classList.remove("hidden"); }
   }
+  $("s2Back").onclick=function(){ goStep(1); };
+  $("s3Back").onclick=function(){ goStep(S.mode==="online" ? 1 : 2); };
+  $("s3Next").onclick=function(){
+    var e=$("s3Err");
+    if(S.mode==="home" && !S.district){ e.textContent=t("err_district"); e.classList.remove("hidden"); return; }
+    if(!S.time){ e.textContent=t("pick_slot_first"); e.classList.remove("hidden"); return; }
+    e.classList.add("hidden"); goStep(4);
+  };
+  $("s4Back").onclick=function(){ goStep(S.mode==="online" ? 3 : 3); };
+  function errMsg(code){ return code==="day" ? "err_head_day" : code==="balance" ? "err_balance" : code==="gender" ? "pg_required" : "err_taken"; }
   $("confirmBtn").onclick=function(){
-    var name=$("pname").value.trim(), mob=$("pmobile").value.trim(), err=$("err");
+    var name=$("pname").value.trim(), mob=Store.normMobile($("pmobile").value.trim()), err=$("err");
     var msg = !name ? "err_name" : !/^05\d{8}$/.test(mob) ? "err_mobile" : !$("pdpl").checked ? "err_pdpl" : "";
     if(msg){ err.textContent=t(msg); err.classList.remove("hidden"); return; }
     err.classList.add("hidden");
-    var r = Store.book({ name:name, mobile:mob, track:S.track, pkg:S.pkg, mode:S.mode, gender:S.gender, district:S.district, date:S.date, time:S.time, note:$("pnote").value.trim() });
-    if(!r.ok){ err.textContent=t("err_taken"); err.classList.remove("hidden"); S.time=null; render(); return; }
+    var r = Store.book({ name:name, mobile:mob, track:S.track, pkg:S.pkg, mode:S.mode, patientGender:S.pg, district:S.district, channel:S.mode==="online" ? (S.payer||"cash") : "cash", date:S.date, time:S.time, note:$("pnote").value.trim(), pdpl:true });
+    if(!r.ok){ err.textContent=t(errMsg(r.error)); err.classList.remove("hidden"); S.time=null; render(); return; }
     S.done=r;
-    $("confirmSummary").innerHTML = summaryHtml([[t("booking_id"), r.booking.id],[t("therapist"), therLabel(r.booking.therapistId)],[t("file_no"), r.patient.id],[t("remaining"), Math.max(0, r.patient.total-r.patient.used)+" "+t("of_total",{n:r.patient.total})]]);
+    $("confirmSummary").innerHTML = summaryHtml([[t("booking_id"), r.booking.id],[t("therapist"), therLabel(r.booking.therapistId)],[t("file_no"), r.patient.id],[t("remaining"), (S.mode==="online" ? 0 : Store.balance(r.patient.id).bookable)+" "+t("of_total",{n:r.patient.total})],[t("pdpl_recorded"), fmtTs(r.patient.pdplConsentAt)]]);
     $("formCard").classList.add("hidden"); $("confirmCard").classList.remove("hidden");
-    renderStepper(); $("confirmCard").scrollIntoView({behavior:"smooth",block:"center"});
+    render(); scrollTopCard();
   };
-  $("newBtn").onclick=function(){ location.reload(); };
+  $("newBtn").onclick=function(){ location.href=location.pathname; };
+
+  /* ---------- package balance ---------- */
+  function lookup(m){
+    var p = Store.findPatientByMobile(m);
+    var e = $("lkErr");
+    if(!p){ e.textContent=t("lookup_none"); e.classList.remove("hidden"); return; }
+    e.classList.add("hidden");
+    B = { pid:p.id, mode: p.track==="online" ? "online" : "home", date:Store.today(), time:null, picking:false, done:null };
+    if(B.mode==="online") B.date = Store.headDates(1)[0];
+    render();
+    $("balBody").scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  $("lkBtn").onclick=function(){ lookup($("lkMobile").value); };
+  $("lkMobile").onkeydown=function(ev){ if(ev.key==="Enter") lookup(this.value); };
+
+  function visitHtml(b){
+    return '<div class="visit"><span class="vt">'+esc(b.time)+'</span><span>'+esc(I18N.fmtDate(b.date))+'</span><span class="badge '+(b.mode==="online"?"online":"")+'">'+esc(t(b.mode==="online"?"mode_online":"mode_home"))+'</span>'+
+      '<span class="small muted">'+esc(therLabel(b.therapistId))+'</span><span class="badge '+({scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[b.status]||"")+'">'+esc(t("st_"+b.status))+'</span></div>';
+  }
+  function renderBalance(){
+    var chips = Store.data.patients.filter(function(p){ return ["P-1001","P-1002","P-1003","P-1005"].indexOf(p.id)>=0; });
+    $("lkChips").innerHTML = chips.map(function(p){ return '<button type="button" data-mob="'+esc(p.mobile)+'">'+esc(L(p.name))+' · <span dir="ltr">'+esc(p.mobile)+'</span></button>'; }).join("");
+    $("lkChips").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ $("lkMobile").value=b.dataset.mob; lookup(b.dataset.mob); }; });
+    $("lookupCard").classList.toggle("hidden", !!B.pid);
+    if(!B.pid){ $("balBody").innerHTML=""; return; }
+    Store.reload();
+    var p = Store.patient(B.pid), bal = Store.balance(p.id);
+    var all = Store.patientBookings(p.id), td = Store.today();
+    var upcoming = all.filter(function(b){ return b.status!=="cancelled" && b.status!=="completed" && b.date>=td; });
+    var past = all.filter(function(b){ return b.status==="completed" || (b.date<td && b.status!=="cancelled"); }).reverse();
+    var isOnlineClient = p.track==="online";
+    var h = '<div class="card">'+
+      '<div class="card-head"><h2>'+esc(L(p.name))+' <span class="small muted">'+esc(p.id)+'</span></h2><button class="btn ghost sm" id="chgClient">'+esc(t("change_client"))+'</button></div>'+
+      '<div class="balance-box"><div><div class="small" style="opacity:.85">'+esc(t("package_balance"))+' — '+esc(pkgLabel(p.pkg))+'</div><div class="big">'+bal.remaining+' <span style="font-size:15px;font-weight:500">'+esc(t("of_total",{n:bal.total}))+'</span></div>'+
+        '<div class="small" style="opacity:.85">'+esc(t("remaining"))+(bal.reserved?' · '+esc(t("reserved_n",{n:bal.reserved})):'')+'</div></div>'+
+        '<span class="badge '+(p.channel==="insurance"?"ins":"cash")+'" style="background:#fff">'+esc(t("ch_"+p.channel))+'</span></div>'+
+      '<div class="summary" style="margin-top:12px"><div><span class="muted">'+esc(t("saved_prefs"))+'</span><b>'+(p.genderPref?esc(t("gender_"+p.genderPref))+(p.district?' · ':'')  :'')+(p.district?esc(t("d_"+p.district)):(p.genderPref?'':esc(t("mode_online"))))+'</b></div>'+
+        '<div><span class="muted">'+esc(t("pdpl_recorded"))+'</span><b>'+esc(fmtTs(p.pdplConsentAt))+'</b></div></div>'+
+      '<div class="bal-grid"><div><b class="small">'+esc(t("upcoming_visits"))+'</b>'+(upcoming.length?upcoming.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_upcoming"))+'</div>')+'</div>'+
+        '<div><b class="small">'+esc(t("past_visits"))+'</b>'+(past.length?past.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_past"))+'</div>')+'</div></div>';
+    if(B.done){
+      var db=B.done.booking;
+      h += '<div class="card confirm" style="margin-top:14px"><div class="tick">✓</div><h2>'+esc(t(db.mode==="online"?"confirmed_title":"next_booked"))+'</h2><p class="muted">'+esc(t("confirmed_sub"))+'</p>'+
+        '<div class="summary" style="text-align:start"><div><span class="muted">'+esc(t("booking_id"))+'</span><b>'+esc(db.id)+'</b></div><div><span class="muted">'+esc(t("datetime"))+'</span><b>'+esc(I18N.fmtDate(db.date))+' — '+esc(db.time)+'</b></div>'+
+        '<div><span class="muted">'+esc(t("therapist"))+'</span><b>'+esc(therLabel(db.therapistId))+'</b></div><div><span class="muted">'+esc(t("pdpl_recorded"))+'</span><b>'+esc(fmtTs(p.pdplConsentAt))+'</b></div></div></div>';
+    } else if(!B.picking){
+      h += '<p class="small muted" style="margin-top:14px">'+esc(t("balance_hint"))+'</p><div class="btn-row">';
+      if(!isOnlineClient){
+        h += bal.bookable>0 ? '<button class="btn" id="bnNext">'+esc(t("book_next"))+'</button>' : '<span class="badge warn">'+esc(bal.remaining<=0?t("balance_empty"):t("balance_reserved_full"))+'</span>';
+      }
+      h += '<button class="btn '+(isOnlineClient?'':'secondary')+'" id="bnOnline">'+esc(t("book_online_balance"))+'</button></div>'+
+        '<p class="small muted" style="margin-top:8px">'+esc(t("online_for_all"))+' '+esc(t("online_no_balance"))+'</p>';
+    }
+    h += '</div>';
+
+    if(B.picking && !B.done){
+      var online = B.mode==="online";
+      if(online && !Store.isHeadDay(B.date)) B.date = Store.headDates(1)[0];
+      var st = online ? Store.headSlotState(B.date) : Store.homeSlotState(Store.genderOf(p.patientGender||p.genderPref), B.date);
+      var had=B.time; ensureSelFree(st, B); if(had && !B.time) I18N.toast(t("err_taken"));
+      h += '<div class="card" id="nextCard"><div class="card-head"><h2>'+esc(t("next_pick_title"))+'</h2>'+
+        (online?'':'<label class="field" style="margin:0"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="bDate" value="'+B.date+'" min="'+td+'"></label>')+'</div>'+
+        (online?'<p class="small muted">'+esc(t("pick_head_day"))+'</p><div class="day-pills" id="bHeadDays">'+dayPillsHtml(B.date)+'</div>':'')+
+        '<p class="small muted">'+esc(t(online?"mode_online":"mode_home"))+' · '+esc(I18N.fmtDate(B.date))+' · '+esc(online?t("slots_online_hint"):t("slots_home_hint"))+'</p>'+
+        '<div class="slots" id="bSlots">'+((!online && st[0] && st[0].noTherapist)?'<div class="empty">'+esc(t("no_therapist"))+'</div>':slotsHtml(st, B.time))+'</div>'+
+        '<div class="legend">'+legendHtml(online)+'</div>'+
+        (p.pdplConsentAt?'<p class="small muted">'+esc(t("pdpl_on_file",{d:fmtTs(p.pdplConsentAt)}))+'</p>':'<label class="check"><input type="checkbox" id="bPdpl"><span>'+esc(t("pdpl"))+'</span></label>')+
+        '<div class="error hidden" id="bErr"></div>'+
+        '<div class="btn-row" style="margin-top:12px"><button class="btn" id="bConfirm"'+(B.time?"":" disabled")+'>'+esc(t(online?"confirm_online":"confirm_next"))+'</button><button class="btn ghost" id="bCancel">'+esc(t("close"))+'</button></div></div>';
+    }
+    $("balBody").innerHTML = h;
+    bindBalance(p);
+  }
+  function bindBalance(p){
+    var c=$("chgClient"); if(c) c.onclick=function(){ B={pid:null,mode:"home",date:Store.today(),time:null,picking:false,done:null}; $("lkMobile").value=""; render(); };
+    var n=$("bnNext"); if(n) n.onclick=function(){ B.mode="home"; B.date=Store.today(); B.time=null; B.picking=true; render(); scrollNext(); };
+    var o=$("bnOnline"); if(o) o.onclick=function(){ B.mode="online"; B.date=Store.headDates(1)[0]; B.time=null; B.picking=true; render(); scrollNext(); };
+    var bd=$("bDate"); if(bd) bd.onchange=function(){ var v=this.value||Store.today(); if(v<Store.today()) v=Store.today(); B.date=v; B.time=null; render(); };
+    document.querySelectorAll("#bHeadDays button").forEach(function(b){ b.onclick=function(){ B.date=b.dataset.day; B.time=null; render(); }; });
+    document.querySelectorAll("#bSlots .slot:not(:disabled)").forEach(function(b){ b.onclick=function(){ B.time=b.dataset.t; render(); }; });
+    var bc=$("bCancel"); if(bc) bc.onclick=function(){ B.picking=false; B.time=null; render(); };
+    var bf=$("bConfirm"); if(bf) bf.onclick=function(){
+      var e=$("bErr");
+      if(!B.time){ e.textContent=t("pick_slot_first"); e.classList.remove("hidden"); return; }
+      var pd=$("bPdpl"); if(pd && !pd.checked){ e.textContent=t("err_pdpl"); e.classList.remove("hidden"); return; }
+      var r=Store.bookNext({ patientId:p.id, mode:B.mode, date:B.date, time:B.time, pdpl:true });
+      if(!r.ok){ B.time=null; render(); var e2=$("bErr"); if(e2){ e2.textContent=t(errMsg(r.error)); e2.classList.remove("hidden"); } else I18N.toast(t(errMsg(r.error))); return; }
+      B.done=r; B.picking=false; render();
+      $("balBody").scrollIntoView({behavior:"smooth",block:"start"});
+    };
+  }
+  function scrollNext(){ var n=$("nextCard"); if(n) n.scrollIntoView({behavior:"smooth",block:"start"}); }
+
+  function render(){
+    Store.reload();
+    renderViewSeg();
+    if(V==="new") renderNew(); else renderBalance();
+    I18N.applyDom();
+  }
+
+  /* Live cross-tab sync: another tab (Admin / Customer) wrote to the shared store */
+  window.addEventListener("storage", function(ev){
+    if(ev.key===null || ev.key===Store.KEY){ Store.reload(); render(); }
+  });
+  window.addEventListener("pageshow", function(){ Store.reload(); render(); });
+
   I18N.renderHeader("customer");
   I18N.onChange(render);
   render();
