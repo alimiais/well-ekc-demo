@@ -58,11 +58,28 @@ CREATE TABLE packages (
   list_price_sar  NUMERIC(10,2),             -- optional strike-through price for offers
   home_sessions   SMALLINT NOT NULL DEFAULT 0,
   online_followups SMALLINT NOT NULL DEFAULT 0,
+  discount_pct    SMALLINT,                  -- badge value, e.g. 44 for "44% OFF" / "خصم 44%"
   is_offer        BOOLEAN NOT NULL DEFAULT FALSE,
   active          BOOLEAN NOT NULL DEFAULT TRUE,
   sort_order      SMALLINT NOT NULL DEFAULT 0
 );
 ```
+
+**Approved Muscle Recovery catalogue (cash only; 550 SAR home visit + 50 SAR online follow-up):**
+
+| id | Package | price_sar | list_price_sar | discount_pct | home_sessions | online_followups |
+|---|---|---|---|---|---|---|
+| `rec_30` | 30 Days / 30 يوم | 600 | NULL | NULL | 1 | 1 (after two weeks) |
+| `rec_90` | 90 Days / 90 يوم | 699 | 1,250 | 44 | 2 | 3 |
+| `rec_365` | 12 Months / 12 شهر | 1,899 | 3,600 | 47 | 6 | 6 (every two months) |
+
+```sql
+INSERT INTO packages (id, track, channel, name_ar, name_en, price_sar, list_price_sar, discount_pct, home_sessions, online_followups, is_offer, sort_order) VALUES
+  ('rec_30',  'recovery', 'cash', 'باقة 30 يوماً', '30-Day Subscription',   600,  NULL, NULL, 1, 1, FALSE, 1),
+  ('rec_90',  'recovery', 'cash', 'باقة 90 يوماً', '90-Day Subscription',   699,  1250, 44,   2, 3, TRUE,  2),
+  ('rec_365', 'recovery', 'cash', 'باقة 12 شهراً', '12-Month Subscription', 1899, 3600, 47,   6, 6, TRUE,  3);
+```
+`patients.total_sessions` for a Muscle Recovery package equals `packages.home_sessions`.
 
 ### 2.3 patients
 ```sql
@@ -400,7 +417,7 @@ Login failure response includes remaining attempts; after 5 failures → `423 lo
 ## 7. Handoff Checklist
 
 - [ ] Create schema, enums and `uq_slot_lock` index.
-- [ ] Seed catalogue (`packages`) — prices configurable.
+- [ ] Seed catalogue (`packages`) with the approved Muscle Recovery prices above.
 - [ ] Implement server-side gender matching on every booking path.
 - [ ] Replace demo `localStorage` store with API calls.
 - [ ] Connect Well authentication; map roles and therapist accounts.

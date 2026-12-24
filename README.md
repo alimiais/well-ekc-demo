@@ -20,7 +20,7 @@ All data is 100% fictional. No secrets, no real personal data.
 ## Shared
 - `css/well-theme.css` — Well/EKC palette, cards, pill buttons, liquid-glass header, IBM Plex Sans Arabic + Inter, mobile-first RTL/LTR.
 - `js/i18n.js` — AR (RTL) / EN (LTR) toggle persisted in `localStorage` (`well_ekc_lang`).
-- `js/store.js` — shared mock data and booking logic persisted in `localStorage` (`well_ekc_demo_v2`).
+- `js/store.js` — shared mock data and booking logic persisted in `localStorage` (`well_ekc_demo_v3`).
 
 ## Run locally
 ```bash

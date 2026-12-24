@@ -1,7 +1,7 @@
 /* Well EKC Demo — shared mock data store (100% fictional data) */
 (function () {
   "use strict";
-  var KEY = "well_ekc_demo_v2";
+  var KEY = "well_ekc_demo_v3";
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -24,9 +24,10 @@
       { id: "inj_12", nameKey: "pkg_inj_12", price: 2400, sessions: 12 }
     ] },
     { id: "recovery", nameKey: "track_recovery", packages: [
-      { id: "rec_30", nameKey: "pkg_rec_30", price: 500, visits: 1 },
-      { id: "rec_90", nameKey: "pkg_rec_90", price: 750, oldPrice: 1500, visits: 2, offer: true },
-      { id: "rec_365", nameKey: "pkg_rec_365", price: 2400, visits: 8, offer: true }
+      // Approved Muscle Recovery pricing (cash only): 550 SAR home visit + 50 SAR online follow-up
+      { id: "rec_30", nameKey: "pkg_rec_30", price: 600, visits: 1, followups: 1, includesKey: "inc_rec_30" },
+      { id: "rec_90", nameKey: "pkg_rec_90", price: 699, oldPrice: 1250, discount: 44, visits: 2, followups: 3, includesKey: "inc_rec_90", offer: true },
+      { id: "rec_365", nameKey: "pkg_rec_365", price: 1899, oldPrice: 3600, discount: 47, visits: 6, followups: 6, includesKey: "inc_rec_365", offer: true }
     ] }
   ];
 
@@ -91,6 +92,12 @@
   function toLowerG(pg) { return pg === "F" ? "f" : "m"; }
   function migrate() {
     if (!data || !data.patients) return;
+    // Keep stored package totals consistent with the current catalogue (home-visit counts)
+    data.patients.forEach(function (p) {
+      if (p.track !== "recovery") return;
+      var pk = pkgOf(p.pkg);
+      if (pk && pk.visits && p.total !== pk.visits && p.used <= pk.visits) p.total = pk.visits;
+    });
     data.patients.forEach(function (p) {
       if (!normPG(p.patientGender)) p.patientGender = normPG(p.genderPref) || (p.genderPref === "f" ? "F" : p.genderPref === "m" ? "M" : "");
       if (!p.genderPref && p.patientGender) p.genderPref = toLowerG(p.patientGender);

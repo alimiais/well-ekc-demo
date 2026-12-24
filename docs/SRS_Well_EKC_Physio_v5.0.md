@@ -52,7 +52,18 @@ The client is never asked to choose a therapist.
 Each card opens **only that track's packages**.
 
 **Step 2 — Choose package.** Only the packages of the selected track are listed. A "How it works" note explains that only the first home visit is booked now.
-> Package prices and inclusions are configurable catalogue data and are subject to later revision. The implementation must read them from the `packages` table, not hard-code them.
+**Approved Muscle Recovery packages (الاستشفاء العضلي) — Cash only.**
+Unit pricing basis: 550 SAR per home visit + 50 SAR per online follow-up.
+
+| Package | Price | Original price (strikethrough) | Badge | Deliverables |
+|---|---|---|---|---|
+| 30 Days / 30 يوم | 600 SAR | — (no discount) | — | 1 Home Visit + 1 Online Follow-up (after two weeks) / 1 زيارة منزلية + 1 متابعة أونلاين (بعد أسبوعين) |
+| 90 Days / 90 يوم | 699 SAR | 1,250 SAR | 44% OFF / خصم 44% | 2 Home Visits + 3 Online Follow-ups / 2 زيارة منزلية + 3 متابعات أونلاين |
+| 12 Months / 12 شهر | 1,899 SAR | 3,600 SAR | 47% OFF / خصم 47% | 6 Home Visits + 6 Online Follow-ups (every two months) / 6 زيارات منزلية + 6 متابعات أونلاين (كل شهرين) |
+
+The package contents (home visits + online follow-ups) are shown on the package cards, in the booking summary and confirmation, in the customer's Appointments balance, and in the therapist and admin patient files. The bookable balance counts **home visits**; online follow-ups are part of the package contents.
+
+> The Injuries, Surgeries & Medical Conditions packages are unchanged. Package catalogue data is stored in the `packages` table, not hard-coded in client logic.
 
 **Step 3 — Book the 1st session.**
 - Date picker (today or later).

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=5">
+<link rel="stylesheet" href="css/well-theme.css?v=6">
 <style>
 .th-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .th-pick .ther-card{padding:18px}
@@ -71,8 +71,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=5"></script>
-<script src="js/store.js?v=5"></script>
+<script src="js/i18n.js?v=6"></script>
+<script src="js/store.js?v=6"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -203,6 +203,7 @@
       '<dt>'+esc(t("gender_lbl"))+'</dt><dd>'+esc(t(Store.genderOf(p.patientGender||p.genderPref)==="f"?"female":"male"))+'</dd>'+
       '<dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(p.channel)+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+
+      (Store.pkgOf(p.pkg).includesKey?'<dt>'+esc(t("pkg_includes"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).includesKey))+'</dd>':'')+
       (p.district?'<dt>'+esc(t("district"))+'</dt><dd>'+esc(t("d_"+p.district))+'</dd>':'')+
       '<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd></dl>'+
       '<div class="balance-box" style="margin-top:12px"><div>'+esc(t("package_balance"))+'<br><span class="small">'+esc(t("used"))+': '+p.used+' · '+esc(t("total"))+': '+p.total+(bal.reserved?' · '+esc(t("reserved_n",{n:bal.reserved})):'')+'</span></div><div class="big">'+bal.remaining+'</div></div></div>';
