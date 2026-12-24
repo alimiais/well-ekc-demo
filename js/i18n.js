@@ -413,21 +413,38 @@
     return s;
   }
 
+  // Apply saved language to <html> as early as possible (before first paint/render)
+  function applyHtmlLang() {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  }
+  applyHtmlLang();
+
   function applyDom(root) {
     root = root || document;
+    // Re-sync with storage (e.g. language changed in another tab/page)
+    lang = getLang();
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
     root.querySelectorAll("[data-i18n]").forEach(function (el) { el.textContent = t(el.getAttribute("data-i18n")); });
-    root.querySelectorAll("[data-i18n-ph]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+    root.querySelectorAll("[data-i18n-ph], [data-i18n-placeholder]").forEach(function (el) { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph") || el.getAttribute("data-i18n-placeholder"))); });
+    root.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.setAttribute("title", t(el.getAttribute("data-i18n-title"))); });
     root.querySelectorAll("[data-lang-btn]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-lang-btn") === lang); });
   }
 
   var listeners = [];
+  var currentPortal = null;
   function setLang(l) {
     lang = l === "en" ? "en" : "ar";
     try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+    applyHtmlLang();
+    // Header labels are rendered by JS, so rebuild the header in the new language
+    if (currentPortal && document.getElementById("site-header")) renderHeader(currentPortal);
     applyDom();
-    listeners.forEach(function (fn) { fn(lang); });
+    // Page-registered render callbacks re-draw all dynamic content
+    listeners.slice().forEach(function (fn) { try { fn(lang); } catch (e) { console.error(e); } });
+    applyDom();
+    try { window.dispatchEvent(new CustomEvent("well:langchange", { detail: { lang: lang } })); } catch (e) {}
   }
   function onChange(fn) { listeners.push(fn); }
 
@@ -451,6 +468,8 @@
   function renderHeader(portal) {
     var host = document.getElementById("site-header");
     if (!host) return;
+    currentPortal = portal;
+    lang = getLang();
     var pages = [["customer", "index.html", "portal_customer"], ["therapist", "therapist.html", "portal_therapist"], ["admin", "admin.html", "portal_admin"]];
     host.className = "site-header";
     host.innerHTML = '<div class="container header-inner">' +
@@ -458,7 +477,7 @@
       '<nav class="portal-nav">' + pages.map(function (p) { return '<a href="' + p[1] + '" class="' + (p[0] === portal ? "active" : "") + '">' + esc(t(p[2])) + '</a>'; }).join("") + '</nav>' +
       '<div class="lang-switch"><button type="button" data-lang-btn="ar">العربية</button><button type="button" data-lang-btn="en">EN</button></div>' +
       '</div>';
-    host.querySelectorAll("[data-lang-btn]").forEach(function (b) { b.onclick = function () { setLang(b.getAttribute("data-lang-btn")); }; });
+
     document.title = "Well EKC — " + t("title_" + portal);
     applyDom();
   }
@@ -470,6 +489,22 @@
     el.textContent = msg; el.style.display = "block";
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.style.display = "none"; }, 3200);
   }
+
+  var lastTap = 0;
+  function onLangTap(ev) {
+    var b = ev.target && ev.target.closest ? ev.target.closest("[data-lang-btn]") : null;
+    if (!b) return;
+    var now = Date.now();
+    if (ev.type === "click" && now - lastTap < 400) return; // ignore click that follows a handled touch
+    if (ev.type === "pointerup" || ev.type === "touchend") lastTap = now;
+    ev.preventDefault();
+    setLang(b.getAttribute("data-lang-btn"));
+  }
+  document.addEventListener("click", onLangTap);
+  document.addEventListener("pointerup", function (ev) { if (ev.pointerType && ev.pointerType !== "mouse") onLangTap(ev); });
+  // Keep pages in sync when language changes elsewhere
+  window.addEventListener("storage", function (ev) { if (ev.key === LANG_KEY) setLang(getLang()); });
+  window.addEventListener("pageshow", function () { var l = getLang(); if (l !== lang) setLang(l); else { applyHtmlLang(); applyDom(); } });
 
   window.I18N = { t: t, L: L, get lang() { return lang; }, setLang: setLang, onChange: onChange, applyDom: applyDom, renderHeader: renderHeader, fmtDate: fmtDate, fmtDateTime: fmtDateTime, esc: esc, toast: toast, DICT: DICT };
 })();

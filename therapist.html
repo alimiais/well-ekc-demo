@@ -9,29 +9,142 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/well-theme.css">
+<style>
+.track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.track-grid{grid-template-columns:1fr}}
+.step .card-head h2{display:flex;align-items:center}
+.th-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.th-pick .ther-card{padding:18px}
+.th-pick .ther-card .tid{font-weight:700;color:var(--purple);font-size:13px}
+.stat{background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow-sm)}
+.stat b{display:block;font-size:24px;color:var(--indigo-2)}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:640px){.grid-4{grid-template-columns:1fr 1fr}}
+.cell.ins{background:var(--teal-bg);border:1px solid #a9dfd4;color:#0b7a6b}
+.cell.online{background:var(--purple);border:1px solid var(--purple);color:#fff}
+.cell .cn{font-weight:600;line-height:1.3}
+.login-note{background:var(--ivory);border-radius:16px;padding:10px 14px;font-size:13px;margin-top:12px}
+
+</style>
 </head>
 <body>
 <header id="site-header"></header>
 <main class="container">
-  <div class="demo-banner" data-i18n="demo_banner"></div>
-  <section class="hero">
-    <span class="eyebrow" data-i18n="badge_therapist"></span>
-    <h1 data-i18n="badge_therapist"></h1>
-    <p>Well — Empathic Kinetic Care</p>
-  </section>
-  <section class="card center" style="padding:36px 20px">
-    <span class="badge pink">Round 1</span>
-    <h2 style="margin-top:12px" data-i18n="sk_ready"></h2>
-    <p class="muted" style="max-width:560px;margin:6px auto 16px" data-i18n="sk_desc"></p>
-    <div class="chips" style="justify-content:center">
-      <span class="badge" data-i18n="sk_identity"></span>
-      <span class="badge" data-i18n="sk_lang"></span>
-      <span class="badge" data-i18n="sk_nav"></span>
-    </div>
-  </section>
+<div class="demo-banner" data-i18n="demo_banner"></div>
+
+<section class="hero">
+  <span class="eyebrow" data-i18n="badge_therapist"></span>
+  <h1 data-i18n="th_pick_title"></h1>
+  <p data-i18n="th_pick_sub"></p>
+</section>
+
+<section class="card">
+  <div class="th-pick" id="thPick"></div>
+  <div class="login-note" id="loginNote"></div>
+</section>
+
+<section class="card" id="visitsCard">
+  <div class="card-head">
+    <h2><span data-i18n="my_day"></span> <span class="muted small" id="todayLabel"></span></h2>
+    <div class="chips" id="filters"></div>
+  </div>
+  <div class="list" id="visits"></div>
+</section>
+
+<div class="overlay hidden" id="fileOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h2 data-i18n="patient_file"></h2><button class="icon-btn" id="closeFile" aria-label="close">&times;</button></div>
+    <div id="fileBody"></div>
+  </div>
+</div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
 <script src="js/i18n.js"></script>
-<script>I18N.renderHeader("therapist");</script>
+<script src="js/store.js"></script>
+<script>
+(function(){
+  var t=I18N.t, L=I18N.L, esc=I18N.esc;
+  var $=function(id){return document.getElementById(id);};
+  var cur = localStorage.getItem("well_ekc_therapist") || "PTM";
+  var filter = "today", openId = null;
+  if(!Store.therapist(cur)) cur = Store.data.therapists[0].id;
+
+  function statusBadge(s){ var c={scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[s]||""; return '<span class="badge '+c+'">'+esc(t("st_"+s))+'</span>'; }
+  function chBadge(c){ return '<span class="badge '+(c==="insurance"?"ins":"cash")+'">'+esc(t("ch_"+c))+'</span>'; }
+
+  function renderPick(){
+    $("thPick").innerHTML = Store.data.therapists.map(function(th){
+      var n = L(th.name);
+      return '<div class="ther-card'+(th.id===cur?" selected":"")+'" data-id="'+th.id+'"><div class="avatar '+(th.gender==="f"?"f":"")+'">'+esc(n.replace(/^\S+\s*/,"").charAt(0))+'</div>'+
+        '<div><div class="tid">'+esc(th.id)+' · '+esc(t(th.gender==="f"?"female":"male"))+'</div><div class="title" style="font-weight:600">'+esc(n)+'</div><div class="desc small muted">'+esc(L(th.specialty))+'</div>'+
+        '<span class="badge '+(th.status==="active"?"ok":"warn")+'">'+esc(t("th_"+th.status))+'</span></div></div>';
+    }).join("");
+    $("thPick").querySelectorAll(".ther-card").forEach(function(el){ el.onclick=function(){ cur=el.dataset.id; try{localStorage.setItem("well_ekc_therapist",cur);}catch(e){} render(); }; });
+    var th = Store.therapist(cur);
+    $("loginNote").innerHTML = '<b>'+esc(t("th_login_title"))+':</b> '+esc(L(th.name))+' — <bdi dir="ltr">'+esc(th.email)+'</bdi><br>'+
+      esc(th.otpActivated ? t("pw_hint") : t("otp_first_title")+" — "+t("otp_hint")) + (th.otpActivated ? "" : " · "+esc(t("pw_hint")));
+  }
+  function myBookings(){
+    var td = Store.today();
+    return Store.data.bookings.filter(function(b){ return b.therapistId===cur; }).filter(function(b){
+      if(filter==="today") return b.date===td;
+      if(filter==="upcoming") return b.date>td;
+      return true;
+    }).sort(function(a,b){ return (a.date+a.time).localeCompare(b.date+b.time); });
+  }
+  function renderVisits(){
+    $("todayLabel").textContent = I18N.fmtDate(Store.today());
+    $("filters").innerHTML = [["today","filter_today"],["upcoming","filter_upcoming"],["all","filter_all"]].map(function(f){ return '<button type="button" class="'+(filter===f[0]?"active":"")+'" data-f="'+f[0]+'">'+esc(t(f[1]))+'</button>'; }).join("");
+    $("filters").querySelectorAll("button").forEach(function(b){ b.onclick=function(){ filter=b.dataset.f; render(); }; });
+    var list = myBookings();
+    $("visits").innerHTML = list.length ? list.map(function(b){
+      var p = Store.patient(b.patientId);
+      return '<div class="item clickable" data-id="'+b.id+'"><div class="time">'+esc(b.time)+'</div><div class="grow"><b>'+esc(L(p.name))+'</b><div class="meta-row">'+
+        (filter!=="today"?'<span class="badge">'+esc(I18N.fmtDate(b.date))+'</span>':'')+chBadge(b.channel)+statusBadge(b.status)+
+        '<span class="badge">'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</span>'+(p.district?'<span class="badge">'+esc(t("d_"+p.district))+'</span>':'')+'</div></div>'+
+        '<button class="btn sm secondary" type="button">'+esc(t("open_file"))+'</button></div>';
+    }).join("") : '<div class="empty">'+esc(t("no_appts"))+'</div>';
+    $("visits").querySelectorAll(".item").forEach(function(el){ el.onclick=function(){ openFile(el.dataset.id); }; });
+  }
+  function openFile(id){ openId=id; renderFile(); $("fileOverlay").classList.remove("hidden"); }
+  function closeFile(){ openId=null; $("fileOverlay").classList.add("hidden"); }
+  $("closeFile").onclick=closeFile;
+  $("fileOverlay").onclick=function(e){ if(e.target===$("fileOverlay")) closeFile(); };
+
+  function renderFile(){
+    if(!openId) return;
+    var b = Store.booking(openId), p = Store.patient(b.patientId);
+    var notes = Store.data.bookings.filter(function(x){ return x.patientId===p.id && x.note; });
+    var started = b.status==="in_progress" || b.status==="completed", done = b.status==="completed";
+    $("fileBody").innerHTML =
+      '<div class="card"><div class="card-head"><h3>'+esc(L(p.name))+'</h3>'+statusBadge(b.status)+'</div>'+
+      '<dl class="kv"><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd><dt>'+esc(t("lbl_mobile"))+'</dt><dd dir="ltr">'+esc(p.mobile)+'</dd>'+
+      '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+
+      (p.district?'<dt>'+esc(t("district"))+'</dt><dd>'+esc(t("d_"+p.district))+'</dd>':'')+'</dl>'+
+      '<div class="balance-box" style="margin-top:12px"><div>'+esc(t("package_balance"))+'<br><span class="small">'+esc(t("used"))+': '+p.used+' · '+esc(t("total"))+': '+p.total+'</span></div><div class="big">'+Math.max(0,p.total-p.used)+'</div></div></div>'+
+      '<div class="card"><h3>'+esc(t("session_flow"))+'</h3><div class="flow">'+
+        '<div class="flow-step'+(started?" done":"")+'"><h4><span class="step-num">1</span>'+esc(t("start_session"))+'</h4>'+(started?(b.startedAt?'<span class="small muted">'+esc(t("started_at"))+' '+esc(I18N.fmtDateTime(b.startedAt))+'</span>':''):'<button class="btn sm" id="btnStart">'+esc(t("start_session"))+'</button>')+'</div>'+
+        '<div class="flow-step'+(!started?" disabled":"")+(done?" done":"")+'"><h4><span class="step-num">2</span>'+esc(t("progress_note"))+'</h4>'+
+          '<div class="small muted">'+esc(t("pain_scale"))+'</div><div class="pain-scale" id="painScale">'+Array.from({length:11},function(_,i){ return '<button type="button" data-p="'+i+'"'+(b.note&&b.note.pain===i?' class="selected"':"")+(done?" disabled":"")+'>'+i+'</button>'; }).join("")+'</div>'+
+          '<label class="field" style="margin-top:8px"><span>'+esc(t("intervention"))+'</span><textarea id="noteText"'+(done?" disabled":"")+'>'+esc(b.note?L(b.note.text):"")+'</textarea></label></div>'+
+        '<div class="flow-step'+(!started?" disabled":"")+(done?" done":"")+'"><h4><span class="step-num">3</span>'+esc(t("complete_session"))+'</h4>'+(done?'<span class="small muted">'+esc(t("read_only_done"))+'</span>':'<button class="btn sm success" id="btnDone">'+esc(t("complete_session"))+'</button>')+'<div class="error hidden" id="noteErr"></div></div>'+
+      '</div></div>'+
+      '<div class="card"><h3>'+esc(t("prev_notes"))+'</h3>'+(notes.length?'<ul class="timeline">'+notes.map(function(x){ return '<li class="note"><div class="when">'+esc(I18N.fmtDate(x.date))+' — '+esc(x.time)+' · '+esc(L(Store.therapistName(x.therapistId)))+'</div><span class="pain">'+x.note.pain+'/10</span> '+esc(L(x.note.text))+'</li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("no_notes"))+'</div>')+'</div>';
+    var pain = b.note ? b.note.pain : null;
+    var ps = $("painScale"); if(ps) ps.querySelectorAll("button:not(:disabled)").forEach(function(x){ x.onclick=function(){ pain=+x.dataset.p; ps.querySelectorAll("button").forEach(function(y){ y.classList.toggle("selected", y===x); }); }; });
+    var bs = $("btnStart"); if(bs) bs.onclick=function(){ Store.setBookingStatus(b.id,"in_progress"); render(); renderFile(); };
+    var bd = $("btnDone"); if(bd) bd.onclick=function(){
+      var txt = $("noteText").value.trim();
+      if(pain===null || !txt){ var e=$("noteErr"); e.textContent=t("err_note"); e.classList.remove("hidden"); return; }
+      Store.setBookingStatus(b.id,"completed",{note:{pain:pain, text:{ar:txt,en:txt}}});
+      I18N.toast(t("session_done_msg")); render(); renderFile();
+    };
+  }
+  function render(){ renderPick(); renderVisits(); I18N.applyDom(); }
+  I18N.renderHeader("therapist");
+  I18N.onChange(function(){ render(); renderFile(); });
+  render();
+})();
+</script>
 </body>
 </html>
