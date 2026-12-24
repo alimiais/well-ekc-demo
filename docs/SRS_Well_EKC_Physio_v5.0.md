@@ -76,7 +76,7 @@ The package contents (home visits + online follow-ups) are shown on the package 
 - **PDPL consent checkbox is mandatory**; the consent timestamp is stored on the patient file.
 - On confirmation the slot is **locked immediately** in the Unified Master Schedule, the patient file is created (or matched by mobile number), and the remaining package sessions are credited to the client's balance.
 
-**Home visits in the customer journey are cash only.** Insurance home visits are handled through the Insurance Desk (section 5.3).
+**Home visits — Injuries: cash or insurance.** On Home Visits → Injuries the customer chooses Cash or Insurance. Cash follows the slot flow above. Insurance asks for the insurer (Bupa / Tawuniya / Medgulf), policy number, insurance package (Evaluation / 6 / 12), customer details, and PDPL consent. It creates a pending request, locks no slot, and shows «بانتظار موافقة التأمين» / awaiting insurance approval. The request appears on the Admin Insurance Desk for Approve & Schedule or Reject. **Muscle Recovery home visits stay cash only.** The Insurance Desk can also create insurance requests.
 
 ### 2.2 Appointments & Package Balance («المواعيد»)
 

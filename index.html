@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=6">
+<link rel="stylesheet" href="css/well-theme.css?v=7">
 <style>
 body.cust{background:var(--ivory)}
 body.cust .hero{background:linear-gradient(135deg,#3b1fa8 0%,#5b2fd6 50%,var(--purple) 100%);border-radius:28px;padding:28px 22px}
@@ -199,16 +199,17 @@ body.cust .demo-banner{background:#fff}
 
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=6"></script>
-<script src="js/store.js?v=6"></script>
+<script src="js/i18n.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
 <script>
 (function(){
   var t = I18N.t, L = I18N.L, esc = I18N.esc;
-  var S = { step:1, pg:null, track:null, pkg:null, mode:null, payer:null, district:"", date:Store.today(), time:null, done:null };
+  var S = { step:1, pg:null, track:null, pkg:null, mode:null, payer:null, district:"", date:Store.today(), time:null, done:null, insurer:"bupa", policy:"" };
+  function isInsReq(){ return S.track==="injuries" && S.payer==="insurance" && S.mode!=="online"; }
   // Therapist gender is derived ONLY from the customer's own gender (strict same-gender matching)
   function tg(){ return S.pg==="F" ? "f" : "m"; }
   var V = "new";
-  var B = { pid:null, mode:"home", date:Store.today(), time:null, picking:false, done:null };
+  var B = { pid:null, mode:"home", date:Store.today(), time:null, picking:false, done:null, cancelId:null };
   var $ = function(id){ return document.getElementById(id); };
 
   function isoWeekday(s){ return Store.weekday(s); }
@@ -256,6 +257,9 @@ body.cust .demo-banner{background:#fff}
     if(online){
       labels=[t("w1_title"), t("w2_online_title"), t("w4_title")];
       cur = S.done ? 4 : (S.step===1 ? 1 : S.step===3 ? 2 : 3);
+    } else if(isInsReq()){
+      labels=[t("w1_title"), t("ins_customer_title"), t("w4_title")];
+      cur = S.done ? 4 : (S.step===1 ? 1 : S.step===2 ? 2 : 3);
     } else {
       labels=[t("w1_title"), t("w2_title"), t("w3_home_title"), t("w4_title")];
       cur = S.done ? 5 : S.step;
@@ -291,7 +295,8 @@ body.cust .demo-banner{background:#fff}
       if(S.track!==el.dataset.track){ S.pkg=null; }
       S.track=el.dataset.track; S.mode="home"; S.time=null; goStep(2);
     }; });
-    $("onlineCard").innerHTML = '<div class="tcard online" data-online="1"><div class="tt">'+esc(t("mode_online"))+'</div><div class="td">'+esc(t("mode_online_desc"))+' · '+esc(t("online_for_all"))+'</div><span class="go">'+arrow()+'</span></div>';
+    $("onlineCard").innerHTML = '<div class="tcard online" role="button" tabindex="0" data-online="1"><div class="tt">'+esc(t("mode_online"))+'</div><div class="td">'+esc(t("mode_online_desc"))+' · '+esc(t("online_for_all"))+'</div><span class="go">'+arrow()+'</span></div>';
+    makeCardsKeyboard($("s1"));
     $("onlineCard").querySelector(".tcard").onclick=function(){
       if(!requireGender()) return;
       S.track="online"; S.pkg="online"; S.mode="online"; S.time=null;
@@ -334,7 +339,7 @@ body.cust .demo-banner{background:#fff}
     if(!tr){ S.step=1; return renderTracks(); }
     $("s2Track").textContent = t(tr.nameKey);
     $("pkgCards").innerHTML = tr.packages.map(function(p){
-      var meta = p.includesKey ? t(p.includesKey) : (p.sessions ? t("sessions_n",{n:p.sessions}) : t("visits_n",{n:p.visits}));
+      var meta = p.includesKey ? t(p.includesKey) : (p.sessions ? I18N.countLabel("sessions", p.sessions) : I18N.countLabel("visits", p.visits));
       return '<div class="pk'+(S.pkg===p.id?" selected":"")+'" data-pkg="'+p.id+'">'+
         (p.discount?'<span class="badge pink">'+esc(t("discount_pct",{n:p.discount}))+'</span>':(p.offer?'<span class="badge pink">'+esc(t("limited_offer"))+'</span>':''))+
         '<div class="pkname">'+esc(t(p.nameKey))+'</div><div class="pkmeta">'+esc(meta)+'</div>'+
@@ -342,6 +347,48 @@ body.cust .demo-banner{background:#fff}
     }).join("");
     $("pkgCards").querySelectorAll(".pk").forEach(function(el){ el.onclick=function(){ S.pkg=el.dataset.pkg; S.mode="home"; S.time=null; goStep(3); }; });
     $("howWrap").innerHTML = S.track==="recovery" ? '<div class="how"><h3>'+esc(t("how_title"))+'</h3><ol><li>'+esc(t("how_1"))+'</li><li>'+esc(t("how_2"))+'</li><li>'+esc(t("how_3"))+'</li></ol></div>' : "";
+    document.querySelectorAll("#s2 .home-payer-wrap").forEach(function(x){ x.remove(); });
+    if(S.track==="injuries"){
+      if(!S.payer) S.payer="cash";
+      var payerHtml='<div class="prefs home-payer-wrap" style="margin-bottom:12px"><span class="small muted">'+esc(t("payer_home_q"))+'</span><div class="pg-pills payer-pills" id="homePayer" style="margin-top:6px">'+
+        [["cash","ch_cash"],["insurance","ch_insurance"]].map(function(c){ return '<button type="button" data-c="'+c[0]+'" class="'+(S.payer===c[0]?"active":"")+'" aria-pressed="'+(S.payer===c[0])+'">'+esc(t(c[1]))+'</button>'; }).join("")+'</div></div>';
+      if(S.payer==="insurance") renderInsurancePackages(payerHtml);
+      else $("pkgCards").insertAdjacentHTML("beforebegin", payerHtml);
+      var hp=$("homePayer"); if(hp) hp.querySelectorAll("button").forEach(function(b){ b.onclick=function(){ if(S.payer!==b.dataset.c){ S.pkg=null; } S.payer=b.dataset.c; S.time=null; render(); }; });
+    }
+    makeCardsKeyboard($("s2"));
+  }
+  function renderInsurancePackages(payerHtml){
+    var h2t = $("s2").querySelector("h2 span:nth-child(2)"); h2t.setAttribute("data-i18n", "ins_customer_title"); h2t.textContent = t("ins_customer_title");
+    $("pkgCards").innerHTML = Store.insurancePackages.map(function(p){
+      return '<div class="pk'+(S.pkg===p.id?" selected":"")+'" data-ipk="'+p.id+'" role="button" tabindex="0" aria-pressed="'+(S.pkg===p.id)+'">'+
+        '<div class="pkname">'+esc(t(p.nameKey))+'</div><div class="pkmeta">'+esc(I18N.countLabel("sessions", p.sessions))+'</div></div>';
+    }).join("");
+    $("pkgCards").insertAdjacentHTML("beforebegin", payerHtml);
+    $("howWrap").innerHTML =
+      '<div class="first-note" style="margin-top:12px">'+esc(t("ins_customer_hint"))+'</div>'+
+      '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_insurer"))+'</span><select id="ciIns">'+Object.keys(Store.insurers).map(function(k){ return '<option value="'+k+'"'+(S.insurer===k?" selected":"")+'>'+esc(L(Store.insurers[k]))+'</option>'; }).join("")+'</select></label>'+
+      '<label class="field"><span>'+esc(t("lbl_policy"))+' <span class="req">*</span></span><input type="text" id="ciPol" dir="ltr" value="'+esc(S.policy)+'" placeholder="POL-000000"></label></div>'+
+      '<label class="field"><span>'+esc(t("lbl_district"))+' <span class="req">*</span></span><select id="ciDistrict"><option value="">'+esc(t("choose_district"))+'</option>'+Store.districts.map(function(d){ return '<option value="'+d+'"'+(S.district===d?" selected":"")+'>'+esc(t("d_"+d))+'</option>'; }).join("")+'</select></label>'+
+      '<div class="error hidden" id="ciErr"></div>'+
+      '<div class="wiz-nav"><button type="button" class="btn" id="ciNext">'+esc(t("btn_next"))+'</button></div>';
+    $("ciIns").onchange=function(){ S.insurer=this.value; };
+    $("ciPol").oninput=function(){ S.policy=this.value; };
+    $("ciDistrict").onchange=function(){ S.district=this.value; };
+    $("pkgCards").querySelectorAll("[data-ipk]").forEach(function(el){ el.onclick=function(){ S.pkg=el.dataset.ipk; render(); }; });
+    $("ciNext").onclick=function(){
+      S.insurer=$("ciIns").value; S.policy=$("ciPol").value.trim(); S.district=$("ciDistrict").value;
+      var e=$("ciErr"), msg = !S.pkg ? "ins_pick_pkg" : !S.policy ? "err_policy" : !S.district ? "err_district" : "";
+      if(msg){ e.textContent=t(msg); e.classList.remove("hidden"); return; }
+      S.step=4; render(); scrollTopCard();
+    };
+  }
+  function makeCardsKeyboard(root){
+    (root||document).querySelectorAll(".tcard, .pk").forEach(function(el){
+      if(!el.hasAttribute("role")) el.setAttribute("role","button");
+      if(!el.hasAttribute("tabindex")) el.setAttribute("tabindex","0");
+      el.onkeydown=function(ev){ if(ev.key==="Enter" || ev.key===" " || ev.key==="Spacebar"){ ev.preventDefault(); el.click(); } };
+    });
   }
   function renderPrefs(){
     var online = S.mode==="online";
@@ -375,7 +422,7 @@ body.cust .demo-banner{background:#fff}
     var had = S.time; ensureSelFree(st, S);
     if(had && !S.time) I18N.toast(t("err_taken"));
     $("slots").innerHTML = slotsHtml(st, S.time);
-    $("slots").querySelectorAll(".slot:not(:disabled)").forEach(function(b){ b.onclick=function(){ S.time=b.dataset.t; $("s3Err").classList.add("hidden"); goStep(4); }; });
+    $("slots").querySelectorAll(".slot:not(:disabled)").forEach(function(b){ b.onclick=function(){ if(S.mode==="home" && !S.district){ var de=$("s3Err"); de.textContent=t("err_district"); de.classList.remove("hidden"); return; } S.time=b.dataset.t; $("s3Err").classList.add("hidden"); goStep(4); }; });
   }
   $("date").onchange=function(){
     var v=this.value||Store.today(); if(v<Store.today()) v=Store.today();
@@ -386,8 +433,13 @@ body.cust .demo-banner{background:#fff}
     if(S.mode!=="online" && pkgIncludes(S.pkg)) rows.push([t("pkg_includes"), pkgIncludes(S.pkg)]);
     rows.push([t("patient_gender"), t(S.pg==="F"?"pg_female":"pg_male")]);
     if(S.mode==="online") rows.push([t("channel"), t(S.payer==="insurance"?"ch_insurance":"ch_cash")]);
+    if(isInsReq()){
+      rows.push([t("channel"), t("ch_insurance")]);
+      rows.push([t("lbl_insurer"), L(Store.insurers[S.insurer]||{ar:S.insurer,en:S.insurer})]);
+      rows.push([t("lbl_policy"), S.policy||"—"]);
+    }
     if(S.mode==="home"){ rows.push([t("district"), S.district?t("d_"+S.district):"—"]); }
-    rows.push([t("datetime"), I18N.fmtDate(S.date)+" — "+(S.time||"—")]);
+    if(!isInsReq()) rows.push([t("datetime"), I18N.fmtDate(S.date)+" — "+(S.time||"—")]);
     if(extra) rows=rows.concat(extra);
     return rows.map(function(r){ return '<div><span class="muted">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join("");
   }
@@ -398,8 +450,9 @@ body.cust .demo-banner{background:#fff}
       if(S.step>1 && !S.track) S.step=1;
       if(S.step===2 && S.track==="online") S.step=3;
       if(S.step>2 && !S.pkg) S.step=1;
-      if(S.step>3 && !S.time) S.step = S.mode==="online" ? 3 : 3;
-      if(S.step>3 && S.mode==="home" && !S.district) S.step=3;
+      if(S.step>3 && !S.time && !isInsReq()) S.step = 3;
+      if(S.step>3 && S.mode==="home" && !S.district) S.step = isInsReq() ? 2 : 3;
+      if(S.step>2 && isInsReq() && (!S.pkg || !S.policy)) S.step=2;
       if(S.step>3 && S.mode==="online" && !S.payer) S.step=3;
     }
     var show = S.done ? 4 : S.step;
@@ -412,12 +465,25 @@ body.cust .demo-banner{background:#fff}
     if(show===3){ renderPrefs(); renderSlots(); }
     if(show===4 && !S.done){
       var onl = S.mode==="online";
-      $("s4Num").textContent = onl ? "3" : "4";
+      $("s4Num").textContent = (onl || isInsReq()) ? "3" : "4";
+      $("confirmBtn").textContent = isInsReq() ? t("submit_ins") : t("confirm_booking");
       $("s4Title").setAttribute("data-i18n", onl ? "consult_details" : "s4_title"); $("s4Title").textContent = t(onl ? "consult_details" : "s4_title");
       $("summary").innerHTML=summaryHtml();
       $("formCard").classList.remove("hidden"); $("confirmCard").classList.add("hidden");
     }
-    if(S.done){ $("formCard").classList.add("hidden"); $("confirmCard").classList.remove("hidden"); }
+    if(S.done){
+      $("formCard").classList.add("hidden"); $("confirmCard").classList.remove("hidden");
+      var ct=$("confirmCard").querySelector("h2"), cs=$("confirmCard").querySelector("p.muted");
+      if(S.done.insurance){
+        var q=S.done.insurance;
+        ct.removeAttribute("data-i18n"); ct.textContent=t("ins_req_sent_title");
+        cs.removeAttribute("data-i18n"); cs.textContent=t("ins_req_sent_sub");
+        $("confirmSummary").innerHTML=[[t("ins_request_id"), q.id],[t("lbl_name"), L(q.name)],[t("lbl_insurer"), L(q.insurer)],[t("lbl_policy"), q.policy],[t("package"), t(Store.pkgOf(q.pkg).nameKey)],[t("district"), q.district?t("d_"+q.district):"—"],[t("channel"), t("ins_pending")]].map(function(r){ return '<div><span class="muted">'+esc(r[0])+'</span><b>'+esc(r[1])+'</b></div>'; }).join("");
+      } else {
+        ct.setAttribute("data-i18n","confirmed_title"); ct.textContent=t("confirmed_title");
+        cs.setAttribute("data-i18n","confirmed_sub"); cs.textContent=t("confirmed_sub");
+      }
+    }
   }
   $("s2Back").onclick=function(){ goStep(1); };
   $("s3Back").onclick=function(){ goStep(S.mode==="online" ? 1 : 2); };
@@ -427,17 +493,28 @@ body.cust .demo-banner{background:#fff}
     if(!S.time){ e.textContent=t("pick_slot_first"); e.classList.remove("hidden"); return; }
     e.classList.add("hidden"); goStep(4);
   };
-  $("s4Back").onclick=function(){ goStep(S.mode==="online" ? 3 : 3); };
-  function errMsg(code){ return code==="day" ? "err_head_day" : code==="balance" ? "err_balance" : code==="gender" ? "pg_required" : "err_taken"; }
+  $("s4Back").onclick=function(){ goStep(isInsReq() ? 2 : 3); };
+  function errMsg(code){ return code==="day" ? "err_head_day" : code==="balance" ? "err_balance" : code==="gender" ? "pg_required" : code==="gender_conflict" ? "err_gender_conflict" : code==="form" ? "r4_err_ins_form" : "err_taken"; }
+  function balanceSummaryRows(pid){
+    var bal=Store.balance(pid);
+    return [[t("bal_remaining"), bal.remaining+" "+t("of_total",{n:bal.total})],[t("bal_reserved"), String(bal.reserved)],[t("bal_bookable"), String(bal.bookable)]];
+  }
   $("confirmBtn").onclick=function(){
     var name=$("pname").value.trim(), mob=Store.normMobile($("pmobile").value.trim()), err=$("err");
     var msg = !name ? "err_name" : !/^05\d{8}$/.test(mob) ? "err_mobile" : !$("pdpl").checked ? "err_pdpl" : "";
     if(msg){ err.textContent=t(msg); err.classList.remove("hidden"); return; }
     err.classList.add("hidden");
+    if(isInsReq()){
+      var ri = Store.addInsuranceRequest({ name:name, patientGender:S.pg, mobile:mob, district:S.district, insurer:S.insurer, policy:S.policy, pkg:S.pkg, note:$("pnote").value.trim(), pdpl:true, actor:"customer" });
+      if(!ri.ok){ err.textContent=t(errMsg(ri.error)); err.classList.remove("hidden"); return; }
+      S.done={ insurance: ri.request };
+      render(); scrollTopCard();
+      return;
+    }
     var r = Store.book({ name:name, mobile:mob, track:S.track, pkg:S.pkg, mode:S.mode, patientGender:S.pg, district:S.district, channel:S.mode==="online" ? (S.payer||"cash") : "cash", date:S.date, time:S.time, note:$("pnote").value.trim(), pdpl:true });
     if(!r.ok){ err.textContent=t(errMsg(r.error)); err.classList.remove("hidden"); S.time=null; render(); return; }
     S.done=r;
-    $("confirmSummary").innerHTML = summaryHtml([[t("booking_id"), r.booking.id],[t("therapist"), therLabel(r.booking.therapistId)],[t("file_no"), r.patient.id],[t("remaining"), (S.mode==="online" ? 0 : Store.balance(r.patient.id).bookable)+" "+t("of_total",{n:r.patient.total})],[t("pdpl_recorded"), fmtTs(r.patient.pdplConsentAt)]]);
+    $("confirmSummary").innerHTML = summaryHtml([[t("booking_id"), r.booking.id],[t("therapist"), therLabel(r.booking.therapistId)],[t("file_no"), r.patient.id]].concat(S.mode==="online" ? [] : balanceSummaryRows(r.patient.id)).concat([[t("pdpl_recorded"), fmtTs(r.patient.pdplConsentAt)]]));
     $("formCard").classList.add("hidden"); $("confirmCard").classList.remove("hidden");
     render(); scrollTopCard();
   };
@@ -457,9 +534,12 @@ body.cust .demo-banner{background:#fff}
   $("lkBtn").onclick=function(){ lookup($("lkMobile").value); };
   $("lkMobile").onkeydown=function(ev){ if(ev.key==="Enter") lookup(this.value); };
 
+  function assignedName(p){ var th=Store.assignedTherapist(p.id); return th ? L(th.name) : "—"; }
   function visitHtml(b){
     return '<div class="visit"><span class="vt">'+esc(b.time)+'</span><span>'+esc(I18N.fmtDate(b.date))+'</span><span class="badge '+(b.mode==="online"?"online":"")+'">'+esc(t(b.mode==="online"?"mode_online":"mode_home"))+'</span>'+
-      '<span class="small muted">'+esc(therLabel(b.therapistId))+'</span><span class="badge '+({scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[b.status]||"")+'">'+esc(t("st_"+b.status))+'</span></div>';
+      '<span class="small muted">'+esc(therLabel(b.therapistId))+'</span><span class="badge '+({scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[b.status]||"")+'">'+esc(t("st_"+b.status))+'</span>'+
+      (b.status==="cancelled"&&b.cancelReason?'<span class="small muted">'+esc(t("cancel_reason_lbl"))+': '+esc(b.cancelReason)+'</span>':'')+
+      (b.status==="scheduled"&&b.date>=Store.today()?(B.cancelId===b.id?'<span class="cancel-box" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"><input type="text" id="cxReason" placeholder="'+esc(t("cancel_reason"))+'" style="flex:1;min-width:140px"><button type="button" class="btn sm danger" data-cxok="'+b.id+'">'+esc(t("confirm_cancel"))+'</button><button type="button" class="btn sm ghost" id="cxNo">'+esc(t("keep_booking"))+'</button></span>':'<button type="button" class="btn sm ghost" data-cx="'+b.id+'">'+esc(t("cancel_booking"))+'</button>'):'')+'</div>';
   }
   function renderBalance(){
     var chips = Store.data.patients.filter(function(p){ return ["P-1001","P-1002","P-1003","P-1005"].indexOf(p.id)>=0; });
@@ -472,25 +552,29 @@ body.cust .demo-banner{background:#fff}
     var all = Store.patientBookings(p.id), td = Store.today();
     var upcoming = all.filter(function(b){ return b.status!=="cancelled" && b.status!=="completed" && b.date>=td; });
     var past = all.filter(function(b){ return b.status==="completed" || (b.date<td && b.status!=="cancelled"); }).reverse();
+    var cancelled = all.filter(function(b){ return b.status==="cancelled"; }).reverse();
     var isOnlineClient = p.track==="online";
     var h = '<div class="card">'+
       '<div class="card-head"><h2>'+esc(L(p.name))+' <span class="small muted">'+esc(p.id)+'</span></h2><button class="btn ghost sm" id="chgClient">'+esc(t("change_client"))+'</button></div>'+
       '<div class="balance-box"><div><div class="small" style="opacity:.85">'+esc(t("package_balance"))+' — '+esc(pkgLabel(p.pkg))+'</div><div class="big">'+bal.remaining+' <span style="font-size:15px;font-weight:500">'+esc(t("of_total",{n:bal.total}))+'</span></div>'+
-        '<div class="small" style="opacity:.85">'+esc(t("remaining"))+(bal.reserved?' · '+esc(t("reserved_n",{n:bal.reserved})):'')+'</div></div>'+
+        '<div class="small" style="opacity:.85">'+esc(t("bal_remaining"))+'</div></div>'+
         '<span class="badge '+(p.channel==="insurance"?"ins":"cash")+'" style="background:#fff">'+esc(t("ch_"+p.channel))+'</span></div>'+
       (pkgIncludes(p.pkg)?'<div class="summary" style="margin-top:8px"><div><span class="muted">'+esc(t("pkg_includes"))+'</span><b>'+esc(pkgIncludes(p.pkg))+'</b></div></div>':'')+
-      (isOnlineClient?'':'<div class="summary" style="margin-top:8px"><div><span class="muted">'+esc(t("assigned_therapist"))+'</span><b>'+esc(t(Store.genderOf(p.patientGender||p.genderPref)==="f"?"gender_f":"gender_m"))+'</b></div></div>')+
-      '<div class="summary" style="margin-top:12px"><div><span class="muted">'+esc(t("saved_prefs"))+'</span><b>'+(p.genderPref?esc(t("gender_"+p.genderPref))+(p.district?' · ':'')  :'')+(p.district?esc(t("d_"+p.district)):(p.genderPref?'':esc(t("mode_online"))))+'</b></div>'+
+      (isOnlineClient?'':'<div class="summary" style="margin-top:8px"><div><span class="muted">'+esc(t("bal_reserved"))+'</span><b>'+bal.reserved+'</b></div><div><span class="muted">'+esc(t("bal_bookable"))+'</span><b>'+bal.bookable+'</b></div></div>'+
+      '<div class="summary" style="margin-top:8px"><div><span class="muted">'+esc(t("assigned_therapist"))+'</span><b>'+esc(assignedName(p))+'</b></div></div>')+
+      '<div class="summary" style="margin-top:12px"><div><span class="muted">'+esc(t("saved_prefs"))+'</span><b>'+(isOnlineClient?esc(t("head_dept_short")):esc(assignedName(p)))+(p.district?' · '+esc(t("d_"+p.district)):'')+'</b></div>'+
         '<div><span class="muted">'+esc(t("pdpl_recorded"))+'</span><b>'+esc(fmtTs(p.pdplConsentAt))+'</b></div></div>'+
       '<div class="bal-grid"><div><b class="small">'+esc(t("upcoming_visits"))+'</b>'+(upcoming.length?upcoming.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_upcoming"))+'</div>')+'</div>'+
-        '<div><b class="small">'+esc(t("past_visits"))+'</b>'+(past.length?past.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_past"))+'</div>')+'</div></div>';
+        '<div><b class="small">'+esc(t("past_visits"))+'</b>'+(past.length?past.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_past"))+'</div>')+'</div></div>'+
+      (cancelled.length?'<div style="margin-top:10px"><b class="small">'+esc(t("cancelled_visits"))+'</b>'+cancelled.map(visitHtml).join("")+'</div>':'');
     if(B.done){
       var db=B.done.booking;
       h += '<div class="card confirm" style="margin-top:14px"><div class="tick">✓</div><h2>'+esc(t(db.mode==="online"?"confirmed_title":"next_booked"))+'</h2><p class="muted">'+esc(t("confirmed_sub"))+'</p>'+
         '<div class="summary" style="text-align:start"><div><span class="muted">'+esc(t("booking_id"))+'</span><b>'+esc(db.id)+'</b></div><div><span class="muted">'+esc(t("datetime"))+'</span><b>'+esc(I18N.fmtDate(db.date))+' — '+esc(db.time)+'</b></div>'+
         '<div><span class="muted">'+esc(t("therapist"))+'</span><b>'+esc(therLabel(db.therapistId))+'</b></div><div><span class="muted">'+esc(t("pdpl_recorded"))+'</span><b>'+esc(fmtTs(p.pdplConsentAt))+'</b></div></div></div>';
     } else if(!B.picking){
-      h += '<p class="small muted" style="margin-top:14px">'+esc(t("balance_hint"))+'</p><div class="btn-row">';
+      if(!isOnlineClient) h += '<p class="small muted" style="margin-top:14px">'+esc(t("balance_hint"))+'</p>';
+      h += '<div class="btn-row">';
       if(!isOnlineClient){
         h += bal.bookable>0 ? '<button class="btn" id="bnNext">'+esc(t("book_next"))+'</button>' : '<span class="badge warn">'+esc(bal.remaining<=0?t("balance_empty"):t("balance_reserved_full"))+'</span>';
       }
@@ -517,7 +601,14 @@ body.cust .demo-banner{background:#fff}
     bindBalance(p);
   }
   function bindBalance(p){
-    var c=$("chgClient"); if(c) c.onclick=function(){ B={pid:null,mode:"home",date:Store.today(),time:null,picking:false,done:null}; $("lkMobile").value=""; render(); };
+    var c=$("chgClient"); if(c) c.onclick=function(){ B={pid:null,mode:"home",date:Store.today(),time:null,picking:false,done:null,cancelId:null}; $("lkMobile").value=""; render(); };
+    document.querySelectorAll("#balBody [data-cx]").forEach(function(x){ x.onclick=function(){ B.cancelId=x.dataset.cx; B.done=null; render(); }; });
+    var cxn=$("cxNo"); if(cxn) cxn.onclick=function(){ B.cancelId=null; render(); };
+    document.querySelectorAll("#balBody [data-cxok]").forEach(function(x){ x.onclick=function(){
+      var rs=$("cxReason"); var r=Store.cancelBooking(x.dataset.cxok, "customer", rs?rs.value:"");
+      B.cancelId=null; render();
+      if(r.ok) I18N.toast(t(r.restored?"cancel_done_restored":"cancel_done"));
+    }; });
     var n=$("bnNext"); if(n) n.onclick=function(){ B.mode="home"; B.date=Store.today(); B.time=null; B.picking=true; render(); scrollNext(); };
     var o=$("bnOnline"); if(o) o.onclick=function(){ B.mode="online"; B.date=Store.headDates(1)[0]; B.time=null; B.picking=true; render(); scrollNext(); };
     var bd=$("bDate"); if(bd) bd.onchange=function(){ var v=this.value||Store.today(); if(v<Store.today()) v=Store.today(); B.date=v; B.time=null; render(); };

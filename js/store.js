@@ -96,6 +96,9 @@
     data.patients.forEach(function (p) {
       if (p.track !== "recovery") return;
       var pk = pkgOf(p.pkg);
+      // Do not shrink a balance that already includes later credited packages.
+      if (Array.isArray(p.packages) && p.packages.length > 1) return;
+      if (pk && pk.visits && p.total > pk.visits) return;
       if (pk && pk.visits && p.total !== pk.visits && p.used <= pk.visits) p.total = pk.visits;
     });
     data.patients.forEach(function (p) {
@@ -132,7 +135,10 @@
     if (!p) return;
     if (!Array.isArray(p.editHistory)) p.editHistory = [];
     var a = actorNames(actor), m = H(key, vars);
-    p.editHistory.push({ at: at || Date.now(), actor: actor, actorAr: a.ar, actorEn: a.en, key: key, vars: vars || {}, actionAr: m.ar, actionEn: m.en });
+    var v = vars || {};
+    var rec = v.id || v.rec || p.id;
+    p.editHistory.push({ at: at || Date.now(), actor: actor, actorAr: a.ar, actorEn: a.en, key: key, vars: v, recordId: rec, patientId: p.id, actionAr: m.ar, actionEn: m.en });
+    refreshHistory(p);
   }
   function refreshHistory(p) {
     (p.editHistory || []).forEach(function (e) {
@@ -165,6 +171,10 @@
     refreshHistory(p);
   }
   function ensureExtras() {
+    (data.bookings || []).forEach(function (b) {
+      if (b.note && !b.note.intervention) { b.note.intervention = b.note.text; }
+      if (b.status === "in_progress" && !b.startedAt) b.startedAt = Date.now() - 1800000;
+    });
     (data.patients || []).forEach(ensurePatientExtras);
     (data.therapists || []).forEach(function (t) {
       if (typeof t.failedAttempts !== "number") t.failedAttempts = 0;
@@ -251,11 +261,16 @@
     action = String(action || "");
     if (action.indexOf("insurance") >= 0) return "insurance";
     if (action.indexOf("therapist") >= 0) return "therapists";
-    if (action.indexOf("session") >= 0 || action.indexOf("supervisor") >= 0) return "sessions";
-    if (action.indexOf("booking") >= 0 || action.indexOf("booked") >= 0) return "bookings";
+    if (action.indexOf("session") >= 0 || action.indexOf("supervisor") >= 0 || action.indexOf("note") >= 0) return "sessions";
+    if (action.indexOf("booking") >= 0 || action.indexOf("booked") >= 0 || action.indexOf("cancel") >= 0) return "bookings";
     return "system";
   }
-  function log(actor, action, ref) { data.audit.unshift({ ts: Date.now(), actor: actor, action: action, ref: ref || "", category: categoryOf(action) }); }
+  function log(actor, action, ref, detail) {
+    var e = { ts: Date.now(), actor: actor, action: action, ref: ref || "", category: categoryOf(action) };
+    if (detail) e.detail = detail;
+    data.audit.unshift(e);
+  }
+  function touch(o) { if (o) o.updatedAt = Date.now(); }
 
   function validDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d)) && d >= today(); }
 
@@ -284,35 +299,51 @@
     if (!pg) return { ok: false, error: "gender" };
     var g = toLowerG(pg);
     var online = o.mode === "online";
+    // Data integrity: an existing mobile identity keeps its recorded gender; a conflicting selection is rejected, never overwritten.
+    var existing0 = data.patients.filter(function (x) { return x.mobile === normMobile(o.mobile); })[0];
+    if (existing0) { var epg0 = normPG(existing0.patientGender) || normPG(existing0.genderPref); if (epg0 && epg0 !== pg) return { ok: false, error: "gender_conflict" }; }
     var r = resolveSlot(online ? "online" : "home", g, o.date, o.time);
     if (r.error) return { ok: false, error: r.error };
     // Safety: never assign a home therapist of the opposite gender
     if (!online) { var th = find(data.therapists, r.therapistId); if (!th || th.gender !== g) return { ok: false, error: "taken" }; }
     var channel = o.channel === "insurance" ? "insurance" : "cash";
-    var p = data.patients.filter(function (x) { return x.mobile === o.mobile; })[0];
+    var mob = normMobile(o.mobile);
+    var p = data.patients.filter(function (x) { return x.mobile === mob; })[0];
     var pk = pkgOf(o.pkg);
+    var now = Date.now();
+    var credited = 0;
     if (!p) {
-      p = { id: "P-" + (++data.seq), name: { ar: o.name, en: o.name }, mobile: o.mobile, track: online ? "online" : o.track, pkg: online ? "online" : o.pkg,
+      p = { id: "P-" + (++data.seq), name: { ar: o.name, en: o.name }, mobile: mob, track: online ? "online" : o.track, pkg: online ? "online" : o.pkg,
         total: online ? 1 : (pk.sessions || pk.visits || 1), used: 0, channel: channel,
-        patientGender: pg, genderPref: g, district: online ? "" : (o.district || "") };
+        patientGender: pg, genderPref: g, district: online ? "" : (o.district || ""), createdAt: now, updatedAt: now, packages: [] };
+      if (!online) p.packages.push({ pkg: o.pkg, sessions: pk.sessions || pk.visits || 1, channel: channel, at: now });
       data.patients.push(p);
     } else {
-      p.patientGender = pg; p.genderPref = g;
+      if (!normPG(p.patientGender)) { p.patientGender = pg; p.genderPref = g; }
       if (!online && o.district) p.district = o.district;
+      if (!online) {
+        // Returning customer buying a new package: credit its sessions to the balance (never drop the new package).
+        credited = pk.sessions || pk.visits || 1;
+        p.total = (p.total || 0) + credited;
+        p.track = o.track; p.pkg = o.pkg;
+        if (!Array.isArray(p.packages)) p.packages = [];
+        p.packages.push({ pkg: o.pkg, sessions: credited, channel: channel, at: now });
+      }
+      touch(p);
     }
-    var isNew = !p.editHistory || !p.editHistory.length;
-    if (o.pdpl !== false) p.pdplConsentAt = Date.now();
-    var b = { id: "B-" + (++data.seq), patientId: p.id, patientGender: pg, therapistId: r.therapistId, date: o.date, time: o.time,
-      mode: online ? "online" : "home", channel: channel, status: "scheduled", customerNote: o.note || "", createdAt: Date.now(),
+    if (o.pdpl !== false) p.pdplConsentAt = now;
+    var b = { id: "B-" + (++data.seq), patientId: p.id, patientGender: normPG(p.patientGender) || pg, therapistId: r.therapistId, date: o.date, time: o.time,
+      mode: online ? "online" : "home", channel: channel, status: "scheduled", customerNote: o.note || "", createdAt: now, updatedAt: now, bookedBy: "customer",
       sessionNo: online ? null : 1 };
     // Online consultation chosen as Insurance: booked directly by the client (confirmed), not a pending home-visit approval request
     if (online && channel === "insurance") b.insuranceStatus = "approved";
     data.bookings.push(b);
-    if (!Array.isArray(p.editHistory)) { p.editHistory = []; hist(p, "system", "h_created", {}, Date.now() - 1000); }
+    if (!Array.isArray(p.editHistory)) { p.editHistory = []; hist(p, "system", "h_created", {}, now - 1000); }
     if (o.pdpl !== false) hist(p, "customer", "h_pdpl", {});
-    if (!online) hist(p, "customer", "h_package", { pkgId: p.pkg }, Date.now());
+    if (!online && credited) hist(p, "customer", "h_package_credited", { pkgId: o.pkg, n: credited, total: p.total }, now);
+    else if (!online) hist(p, "customer", "h_package", { pkgId: p.pkg }, now);
     hist(p, "customer", "h_booked", { id: b.id, date: b.date, time: b.time });
-    log("customer", online ? "a_online_booked" : "a_booking_created", b.id);
+    log("customer", online ? "a_online_booked" : "a_booking_created", b.id, credited ? ("package " + o.pkg + " credited +" + credited) : "");
     save();
     return { ok: true, booking: b, patient: p };
   }
@@ -411,7 +442,8 @@
   function saveNoteDraft(id, note) {
     reload();
     var b = find(data.bookings, id); if (!b || b.status !== "in_progress") return { ok: false };
-    b.noteDraft = note; save(); return { ok: true };
+    b.noteDraft = { pain: note && note.pain != null ? note.pain : null, intervention: (note && note.intervention) || "", recommendation: (note && note.recommendation) || "", updatedAt: Date.now() };
+    save(); return { ok: true };
   }
   // Step 3 — Complete Session + save Progress Note + deduct 1 from balance (floored at 0)
   function completeSession(id, note, actor) {
@@ -439,6 +471,73 @@
     save();
     return { ok: true, booking: b, patient: p };
   }
+  function noteText(n, field) {
+    if (!n) return "";
+    var v = field === "intervention" ? (n.intervention || n.text) : n[field];
+    if (!v) return "";
+    return typeof v === "string" ? v : (v.ar || v.en || "");
+  }
+  // Edit a saved (completed) Progress Note. Allowed: the assigned therapist of that session, or the Lead Doctor/Admin.
+  // The previous version is kept in note.versions (never deleted) and the change is written to editHistory + audit.
+  function editProgressNote(bookingId, note, actor) {
+    reload();
+    var b = find(data.bookings, bookingId);
+    if (!b || !b.note || b.status !== "completed") return { ok: false, error: "state" };
+    if (actor !== "admin" && actor !== b.therapistId) return { ok: false, error: "forbidden" };
+    var pain = note && note.pain != null && note.pain !== "" ? Number(note.pain) : null;
+    var iv = String((note && note.intervention) || "").trim();
+    var rc = String((note && note.recommendation) || "").trim();
+    if (pain === null || isNaN(pain) || pain < 0 || pain > 10 || !iv) return { ok: false, error: "note" };
+    var prev = { pain: b.note.pain, intervention: noteText(b.note, "intervention"), recommendation: noteText(b.note, "recommendation") };
+    var next = { pain: pain, intervention: iv, recommendation: rc };
+    if (prev.pain === next.pain && prev.intervention === next.intervention && prev.recommendation === next.recommendation) return { ok: false, error: "unchanged" };
+    var now = Date.now();
+    if (!Array.isArray(b.note.versions)) b.note.versions = [];
+    b.note.versions.push({ at: now, by: actor, prev: prev });
+    b.note.pain = pain;
+    b.note.intervention = { ar: iv, en: iv }; b.note.text = b.note.intervention;
+    b.note.recommendation = { ar: rc, en: rc };
+    b.note.updatedAt = now; b.note.editedBy = actor;
+    touch(b);
+    var p = find(data.patients, b.patientId);
+    var vars = { id: b.id, pp: prev.pain, np: next.pain, pi: prev.intervention || "—", ni: next.intervention || "—", pr: prev.recommendation || "—", nr: next.recommendation || "—" };
+    hist(p, actor, "h_note_edited", vars, now);
+    touch(p);
+    log(actor, "a_note_edited", b.id, "pain " + prev.pain + " -> " + next.pain);
+    save();
+    return { ok: true, booking: b, prev: prev, next: next };
+  }
+
+  // Soft cancel (no hard delete): scheduled booking -> cancelled; slot released; reserved session returns to bookable balance.
+  function cancelBooking(id, actor, reason) {
+    reload();
+    var b = find(data.bookings, id);
+    if (!b) return { ok: false, error: "booking" };
+    if (b.status !== "scheduled") return { ok: false, error: "state" };
+    var now = Date.now();
+    b.status = "cancelled"; b.cancelledAt = now; b.cancelledBy = actor || "admin"; b.cancelReason = String(reason || "").trim();
+    touch(b);
+    var p = find(data.patients, b.patientId);
+    var restored = b.mode !== "online";
+    hist(p, b.cancelledBy, restored ? "h_cancelled" : "h_cancelled_online", { id: b.id, date: b.date, time: b.time, reason: b.cancelReason || "—" }, now);
+    touch(p);
+    log(b.cancelledBy, "a_booking_cancelled", b.id + (b.cancelReason ? " — " + b.cancelReason : ""));
+    save();
+    return { ok: true, booking: b, restored: restored, balance: p ? balance(p.id) : null };
+  }
+
+  // Therapist assigned to a patient: therapist of the latest non-cancelled home booking, else first active therapist of the patient's gender.
+  function assignedTherapist(pid) {
+    var p = find(data.patients, pid); if (!p || p.track === "online") return null;
+    var list = patientBookings(pid).filter(function (b) { return b.mode !== "online" && b.therapistId !== "HEAD" && b.status !== "cancelled"; });
+    var pick = null;
+    list.forEach(function (b) { if (!pick || (b.createdAt || 0) >= (pick.createdAt || 0)) pick = b; });
+    if (!pick && list.length) pick = list[list.length - 1];
+    if (pick) { var th = find(data.therapists, pick.therapistId); if (th) return th; }
+    var g = toLowerG(normPG(p.patientGender) || normPG(p.genderPref) || "M");
+    return data.therapists.filter(function (x) { return x.gender === g && x.status === "active"; })[0] || data.therapists.filter(function (x) { return x.gender === g; })[0] || null;
+  }
+
   function addSupervisorNote(pid, text) {
     reload();
     var p = find(data.patients, pid); if (!p || !String(text || "").trim()) return { ok: false };
@@ -539,15 +638,18 @@
     reload();
     var pg = normPG(o.patientGender);
     if (!pg) return { ok: false, error: "gender" };
+    var existingP = data.patients.filter(function (x) { return x.mobile === normMobile(o.mobile); })[0];
+    if (existingP) { var epg = normPG(existingP.patientGender) || normPG(existingP.genderPref); if (epg && epg !== pg) return { ok: false, error: "gender_conflict" }; }
     var name = String(o.name || "").trim();
     var mob = normMobile(o.mobile);
     if (!name || !/^05\d{8}$/.test(mob)) return { ok: false, error: "form" };
     if (!find(INSURANCE_PACKAGES, o.pkg)) return { ok: false, error: "pkg" };
     var ins = INSURERS[o.insurer] || (o.insurer ? { ar: String(o.insurer), en: String(o.insurer) } : INSURERS.bupa);
     var r = { id: "INS-" + (++data.seq), name: { ar: name, en: name }, mobile: mob, patientGender: pg, district: o.district || "",
-      track: "injuries", insurer: ins, policy: String(o.policy || "").trim() || ("POL-" + data.seq), pkg: o.pkg, status: "pending", createdAt: Date.now() };
+      track: "injuries", insurer: ins, policy: String(o.policy || "").trim() || ("POL-" + data.seq), pkg: o.pkg, status: "pending", createdAt: Date.now(),
+      source: o.actor === "customer" ? "customer" : "admin", pdplConsentAt: o.pdpl ? Date.now() : null, note: String(o.note || "").trim() };
     data.insurance.unshift(r);
-    log("admin", "a_insurance_created", r.id); save();
+    log(o.actor === "customer" ? "customer" : "admin", "a_insurance_created", r.id); save();
     return { ok: true, request: r };
   }
   function rejectInsurance(id) {
@@ -578,8 +680,13 @@
       data.patients.push(p); created = true;
       hist(p, "system", "h_created", {});
     } else {
-      p.patientGender = pg; p.genderPref = g; p.channel = "insurance"; p.track = "injuries"; p.pkg = r.pkg;
-      p.total = (pk.sessions || 1) + (p.used || 0);
+      var exPG = normPG(p.patientGender) || normPG(p.genderPref);
+      if (exPG && exPG !== pg) return { ok: false, error: "gender_conflict" };
+      if (!exPG) { p.patientGender = pg; p.genderPref = g; }
+      p.channel = "insurance"; p.track = "injuries"; p.pkg = r.pkg;
+      // credit the approved insurance package on top of any unused sessions
+      p.total = (p.total || 0) + (pk.sessions || 1);
+      touch(p);
       if (r.district) p.district = r.district;
       if (!Array.isArray(p.editHistory)) p.editHistory = [];
     }
@@ -637,7 +744,7 @@
     book: book, bookNext: bookNext, findPatientByMobile: findPatientByMobile, normMobile: normMobile,
     patientBookings: patientBookings, balance: balance,
     setBookingStatus: setBookingStatus, startSession: startSession, completeSession: completeSession, saveNoteDraft: saveNoteDraft,
-    addSupervisorNote: addSupervisorNote, therapistPatients: therapistPatients, isAssigned: isAssigned,
+    addSupervisorNote: addSupervisorNote, editProgressNote: editProgressNote, cancelBooking: cancelBooking, assignedTherapist: assignedTherapist, therapistPatients: therapistPatients, isAssigned: isAssigned,
     verifyOtp: verifyOtp, loginTherapist: loginTherapist, resetTherapistOtp: resetTherapistOtp, setInsurance: setInsurance, setTherapistStatus: setTherapistStatus, addTherapist: addTherapist,
     insurers: INSURERS, maxAttempts: MAX_ATTEMPTS, categoryOf: categoryOf,
     addInsuranceRequest: addInsuranceRequest, rejectInsurance: rejectInsurance, approveInsurance: approveInsurance, reassignBooking: reassignBooking,

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=6">
+<link rel="stylesheet" href="css/well-theme.css?v=7">
 <style>
 .th-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .th-pick .ther-card{padding:18px}
@@ -71,8 +71,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=6"></script>
-<script src="js/store.js?v=6"></script>
+<script src="js/i18n.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -85,6 +85,8 @@
   var openBk = null, openPt = null;   // file opened from an appointment, or patient file
   var nextPick = null;       // {pid, date, time}
   var painDraft = {};        // bookingId -> pain
+  var editNoteId = null;     // completed booking whose saved note is being edited
+  var editDraft = null;      // {pain, intervention, recommendation}
 
   function statusBadge(s){ var c={scheduled:"",in_progress:"warn",completed:"ok",cancelled:"danger"}[s]||""; return '<span class="badge '+c+'">'+esc(t("st_"+s))+'</span>'; }
   function chBadge(c){ return '<span class="badge '+(c==="insurance"?"ins":"cash")+'">'+esc(t("ch_"+c))+'</span>'; }
@@ -179,7 +181,17 @@
   /* ---------- file modal ---------- */
   function openFileBk(id){ var b=Store.booking(id); if(!b || b.therapistId!==session) return; openBk=id; openPt=null; nextPick=null; renderFile(); $("fileOverlay").classList.remove("hidden"); }
   function openFilePt(pid){ if(!Store.isAssigned(session,pid)) return; openPt=pid; openBk=null; nextPick=null; renderFile(); $("fileOverlay").classList.remove("hidden"); }
-  function closeFile(){ openBk=null; openPt=null; nextPick=null; $("fileOverlay").classList.add("hidden"); }
+  function persistDraft(){
+    if(!openBk || !session) return;
+    var b=Store.booking(openBk);
+    if(!b || b.status!=="in_progress" || b.therapistId!==session) return;
+    var nt=$("noteText"), rc=$("noteReco");
+    if(!nt || !rc || nt.disabled) return;
+    var d=b.noteDraft||{};
+    var pain = painDraft[b.id]!=null ? painDraft[b.id] : (d.pain!=null ? d.pain : null);
+    Store.saveNoteDraft(b.id, { pain: pain, intervention: nt.value, recommendation: rc.value });
+  }
+  function closeFile(){ persistDraft(); openBk=null; openPt=null; nextPick=null; editNoteId=null; editDraft=null; $("fileOverlay").classList.add("hidden"); }
   $("closeFile").onclick=closeFile;
   $("fileOverlay").onclick=function(e){ if(e.target===$("fileOverlay")) closeFile(); };
 
@@ -249,7 +261,9 @@
       var pain = painDraft[b.id]!=null ? painDraft[b.id] : (draft.pain!=null ? draft.pain : null);
       var ivTxt = draft.intervention ? L(draft.intervention) : (draft.text ? L(draft.text) : "");
       var rcTxt = draft.recommendation ? L(draft.recommendation) : "";
-      var canEdit = started && !done;
+      var editingSaved = done && editNoteId===b.id && b.therapistId===session;
+      if(editingSaved && editDraft){ pain = editDraft.pain; ivTxt = editDraft.intervention; rcTxt = editDraft.recommendation; }
+      var canEdit = (started && !done) || editingSaved;
       h += '<div class="card"><h3>'+esc(t("session_flow"))+'</h3><p class="small muted">'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</p><div class="flow">'+
         '<div class="flow-step'+(started?" done":"")+'"><h4><span class="step-num">1</span>'+esc(t("start_session"))+'</h4>'+(started?(b.startedAt?'<span class="small muted">'+esc(t("started_at"))+' '+esc(I18N.fmtDateTime(b.startedAt))+'</span>':''):(b.status==="scheduled"?'<button class="btn sm" id="btnStart">'+esc(t("start_session"))+'</button>':''))+'</div>'+
         '<div class="flow-step'+(!started?" disabled":"")+(done?" done":"")+'"><h4><span class="step-num">2</span>'+esc(t("progress_note"))+'</h4>'+
@@ -258,8 +272,12 @@
           '<div class="pain-scale" id="painScale" style="margin-top:6px">'+Array.from({length:11},function(_,i){ return '<button type="button" data-p="'+i+'"'+(pain===i?' class="selected"':"")+(canEdit?"":" disabled")+'>'+i+'</button>'; }).join("")+'</div>'+
           '<label class="field" style="margin-top:8px"><span>'+esc(t("intervention"))+'</span><textarea id="noteText"'+(canEdit?"":" disabled")+'>'+esc(ivTxt)+'</textarea></label>'+
           '<label class="field"><span>'+esc(t("next_reco"))+'</span><textarea id="noteReco"'+(canEdit?"":" disabled")+'>'+esc(rcTxt)+'</textarea></label></div>'+
-        '<div class="flow-step'+(!started?" disabled":"")+(done?" done":"")+'"><h4><span class="step-num">3</span>'+esc(t("complete_session"))+'</h4>'+(done?'<span class="small muted">'+esc(t("read_only_done"))+(b.completedAt?' · '+esc(t("completed_at"))+' '+esc(I18N.fmtDateTime(b.completedAt)):'')+'</span>':'<button class="btn sm success" id="btnDone">'+esc(t("complete_session"))+'</button>')+'<div class="error hidden" id="noteErr"></div></div>'+
-      '</div></div>';
+        '<div class="flow-step'+(!started?" disabled":"")+(done?" done":"")+'"><h4><span class="step-num">3</span>'+esc(t("complete_session"))+'</h4>'+(done?'<span class="small muted">'+esc(t("read_only_done"))+(b.completedAt?' · '+esc(t("completed_at"))+' '+esc(I18N.fmtDateTime(b.completedAt)):'')+'</span>':'<button class="btn sm success" id="btnDone">'+esc(t("complete_session"))+'</button>')+'<div class="error hidden" id="noteErr"></div>'+
+        (done && b.note && b.therapistId===session ? (editingSaved
+          ? '<div class="btn-row" style="margin-top:8px"><button class="btn sm" id="noteEditSave">'+esc(t("save_edit"))+'</button><button class="btn sm ghost" id="noteEditCancel">'+esc(t("cancel_edit"))+'</button></div>'
+          : '<div class="btn-row" style="margin-top:8px"><button class="btn sm secondary" id="noteEditBtn">'+esc(t("edit_note"))+'</button></div>') : '')+
+        (done && b.note && b.note.updatedAt ? '<div class="small muted" style="margin-top:6px">'+esc(t("note_edited_meta"))+': '+esc(I18N.fmtDateTime(b.note.updatedAt))+'</div>' : '')+
+        '</div></div>';
     } else if(b){
       h += '<div class="card"><h3>'+esc(t("mode_online"))+'</h3><p>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</p></div>';
     }
@@ -269,8 +287,29 @@
     $("fileBody").innerHTML = h;
 
     function setPain(v){ painDraft[b.id]=v; var pv=$("painVal"); if(pv) pv.textContent=v+"/10"; var pr=$("painRange"); if(pr) pr.value=v; var ps=$("painScale"); if(ps) ps.querySelectorAll("button").forEach(function(y){ y.classList.toggle("selected", +y.dataset.p===v); }); }
-    var pr=$("painRange"); if(pr) pr.oninput=function(){ setPain(+this.value); };
-    var ps=$("painScale"); if(ps) ps.querySelectorAll("button:not(:disabled)").forEach(function(x){ x.onclick=function(){ setPain(+x.dataset.p); }; });
+    function captureEdit(){ if(editNoteId && editDraft){ var nt=$("noteText"), rc=$("noteReco"); if(nt) editDraft.intervention=nt.value; if(rc) editDraft.recommendation=rc.value; } }
+    function persistDraftSoon(){
+      if(!b || b.status!=="in_progress") return;
+      var nt=$("noteText"), rc=$("noteReco"); if(!nt||!rc) return;
+      var pn = painDraft[b.id]!=null ? painDraft[b.id] : ((b.noteDraft||{}).pain!=null ? b.noteDraft.pain : null);
+      Store.saveNoteDraft(b.id, { pain: pn, intervention: nt.value, recommendation: rc.value });
+    }
+    var pr=$("painRange"); if(pr) pr.oninput=function(){ setPain(+this.value); if(editDraft && editNoteId) editDraft.pain=+this.value; persistDraftSoon(); };
+    var ps=$("painScale"); if(ps) ps.querySelectorAll("button:not(:disabled)").forEach(function(x){ x.onclick=function(){ setPain(+x.dataset.p); if(editDraft && editNoteId) editDraft.pain=+x.dataset.p; persistDraftSoon(); }; });
+    ["noteText","noteReco"].forEach(function(id){ var el=$(id); if(el) el.oninput=function(){ captureEdit(); persistDraftSoon(); }; });
+    var neb=$("noteEditBtn"); if(neb) neb.onclick=function(){
+      var n=b.note||{}; var iv=n.intervention||n.text, rc=n.recommendation;
+      editNoteId=b.id; editDraft={ pain: n.pain!=null ? n.pain : null, intervention: iv ? L(iv) : "", recommendation: rc ? L(rc) : "" };
+      renderFile();
+    };
+    var nec=$("noteEditCancel"); if(nec) nec.onclick=function(){ editNoteId=null; editDraft=null; renderFile(); };
+    var nes=$("noteEditSave"); if(nes) nes.onclick=function(){
+      captureEdit();
+      var r=Store.editProgressNote(b.id, { pain: editDraft.pain, intervention: editDraft.intervention, recommendation: editDraft.recommendation }, session);
+      var e=$("noteErr");
+      if(!r.ok){ if(e){ e.textContent=t(r.error==="unchanged"?"note_unchanged":"err_note"); e.classList.remove("hidden"); } return; }
+      editNoteId=null; editDraft=null; I18N.toast(t("note_edited_ok")); render(); renderFile();
+    };
     var bs=$("btnStart"); if(bs) bs.onclick=function(){ Store.startSession(b.id, session); render(); renderFile(); };
     var bd=$("btnDone"); if(bd) bd.onclick=function(){
       var pain = painDraft[b.id]!=null ? painDraft[b.id] : ((b.note||b.noteDraft||{}).pain!=null ? (b.note||b.noteDraft).pain : null);

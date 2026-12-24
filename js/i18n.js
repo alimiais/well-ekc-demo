@@ -66,7 +66,7 @@
       err_name: "يرجى إدخال الاسم.", err_mobile: "يرجى إدخال رقم جوال صحيح يبدأ بـ 05 ويتكون من 10 أرقام.",
       err_pdpl: "يجب الموافقة على سياسة الخصوصية (PDPL) للمتابعة.",
       err_district: "يرجى اختيار الحي.",
-      err_taken: "عذراً، تم حجز هذه الخانة للتو عبر قناة أخرى. يرجى اختيار وقت آخر.",
+      err_taken: "عذراً، حُجزت هذه الخانة للتو. يرجى اختيار وقت آخر.",
       err_balance: "لا يوجد رصيد متبقٍ في هذه الباقة.",
       confirmed_title: "تم تأكيد حجزك",
       confirmed_sub: "تم قفل الموعد في الجدول الموحد فوراً.",
@@ -237,7 +237,7 @@
       w1_title: "اختر المسار", w2_title: "اختر الباقة", w3_title: "التفضيلات والموعد", w4_title: "البيانات والتأكيد",
       track_inj_desc: "جلسات علاج طبيعي وتأهيل منزلي، ابتداءً من 250 ر.س",
       track_rec_desc: "خطط تعافٍ واستشفاء عضلي منزلي، ابتداءً من 600 ر.س",
-      inc_rec_30: "1 زيارة منزلية + 1 متابعة أونلاين (بعد أسبوعين)", inc_rec_90: "2 زيارة منزلية + 3 متابعات أونلاين", inc_rec_365: "6 زيارات منزلية + 6 متابعات أونلاين (كل شهرين)",
+      inc_rec_30: "1 زيارة منزلية + 1 متابعة أونلاين (بعد أسبوعين)", inc_rec_90: "زيارتان منزليتان + 3 متابعات أونلاين", inc_rec_365: "6 زيارات منزلية + 6 متابعات أونلاين (كل شهرين)",
       discount_pct: "خصم {n}%", pkg_includes: "محتويات الباقة", cash_only: "نقدي فقط",
       how_title: "كيف يسير البرنامج",
       how_1: "احجز زيارتك المنزلية الأولى في الوقت والحي المناسبين لك.",
@@ -257,8 +257,8 @@
       w3_home_title: "حجز الجلسة الأولى",
       w2_online_title: "موعد الاستشارة الأونلاين",
       payer_q: "هل أنت عميل نقدي أم تأمين؟",
-      win_afternoon: "الفترة المسائية 14:00 - 16:00",
-      win_evening: "الفترة الليلية 20:00 - 22:00",
+      win_afternoon: "فترة بعد الظهر 14:00 - 16:00",
+      win_evening: "الفترة المسائية 20:00 - 22:00",
       start_from: "ابتداءً من",
       consult_details: "بيانات الاستشارة والموافقة",
       err_gender_store: "يرجى تحديد الجنس أولاً.",
@@ -266,7 +266,7 @@
       my_appts: "المواعيد",
       h_pdpl: "تسجيل موافقة حماية البيانات الشخصية (PDPL)",
       h_booked_by: "حجز الجلسة التالية {id} من الرصيد — {date} {time}",
-      h_deducted_n: "خصم {u} جلسة/جلسات من الرصيد — المتبقي {n}",
+      h_deducted_n: "خُصم من الرصيد عدد جلسات: {u} — المتبقي: {n}",
       a_next_session_booked_staff: "حجز جلسة تالية من رصيد العميل",
       book_next_session: "حجز الجلسة التالية",
       book_from_balance: "حجز جلسة من الرصيد",
@@ -331,7 +331,7 @@
       r4_lock: "قفل",
       r4_attempts_left: "المحاولات المتبقية قبل قفل الحساب: {n}",
       r4_failed_n: "محاولات فاشلة: {n} / 5",
-      r4_audit_all: "الكل", r4_audit_bookings: "الحجوزات", r4_audit_insurance: "التأمين", r4_audit_sessions: "الجلسات", r4_audit_therapists: "المعالجين",
+      r4_audit_all: "الكل", r4_audit_bookings: "الحجوزات", r4_audit_insurance: "التأمين", r4_audit_sessions: "الجلسات", r4_audit_therapists: "المعالجون",
       r4_audit_none: "لا توجد أحداث في هذا التصنيف.",
       r4_lbl_email_th: "البريد الإلكتروني",
       r4_suspend_note_future: "الجلسات المجدولة سابقاً تبقى كما هي حتى تعيد الإدارة توزيعها.",
@@ -340,6 +340,34 @@
       a_therapist_locked: "قفل حساب معالج",
       a_therapist_autolocked: "قفل حساب معالج تلقائياً بعد 5 محاولات دخول فاشلة",
       a_therapist_login_failed: "محاولة دخول فاشلة لمعالج",
+
+      // Round 6 — note edits, soft cancel, returning customer, customer insurance
+      h_note_edited: "تعديل ملاحظة الجلسة {id} — الألم: {pp} ← {np}؛ الإجراء العلاجي: {pi} ← {ni}؛ التوصية: {pr} ← {nr}",
+      a_note_edited: "تعديل ملاحظة جلسة محفوظة",
+      h_cancelled: "إلغاء الموعد {id} — {date} {time} (أُعيدت الجلسة إلى الرصيد القابل للحجز) — السبب: {reason}",
+      h_cancelled_online: "إلغاء الاستشارة الأونلاين {id} — {date} {time} — السبب: {reason}",
+      a_booking_cancelled: "إلغاء موعد (حذف منطقي دون حذف السجل)",
+      h_package_credited: "إضافة باقة: {pkg} — أُضيفت جلسات: {n} — إجمالي الرصيد: {total}",
+      edit_note: "تعديل الملاحظة", save_edit: "حفظ التعديل", cancel_edit: "إلغاء التعديل",
+      note_edited_ok: "تم حفظ تعديل الملاحظة وتسجيله في سجل التعديلات.",
+      note_unchanged: "لم يتغير أي حقل في الملاحظة.",
+      note_edited_meta: "آخر تعديل",
+      cancel_booking: "إلغاء الموعد", cancel_reason: "سبب الإلغاء (اختياري)", confirm_cancel: "تأكيد الإلغاء", keep_booking: "تراجع",
+      cancel_done: "تم إلغاء الموعد وتحرير الخانة في الجدول الموحد، وبقي السجل محفوظاً.",
+      cancel_done_restored: "تم إلغاء الموعد وتحرير الخانة، وأُعيدت الجلسة إلى الرصيد القابل للحجز.",
+      cancelled_visits: "المواعيد الملغاة", cancel_reason_lbl: "السبب",
+      err_gender_conflict: "رقم الجوال مسجّل مسبقاً لعميل بجنس مختلف. حفاظاً على سلامة البيانات لم يُعدَّل الجنس المسجّل ولم يُنفَّذ الطلب. يرجى التحقق من رقم الجوال أو التواصل مع الإدارة.",
+      bal_remaining: "الجلسات المتبقية", bal_reserved: "محجوزة في مواعيد قادمة", bal_bookable: "متاحة للحجز",
+      payer_home_q: "طريقة الدفع",
+      ins_customer_title: "طلب تأمين — إصابات وعمليات وحالات مرضية",
+      ins_customer_hint: "اختر شركة التأمين والباقة، ثم أدخل بياناتك. يبقى الطلب «بانتظار موافقة التأمين» ولا يُحجز أي موعد حتى تعتمده الإدارة.",
+      ins_pick_pkg: "اختر باقة التأمين",
+      err_insurer: "يرجى اختيار شركة التأمين.", err_policy: "يرجى إدخال رقم الوثيقة.",
+      ins_req_sent_title: "تم استلام طلب التأمين",
+      ins_req_sent_sub: "حالة الطلب: بانتظار موافقة التأمين. لم يُحجز أي موعد ولم تُقفل أي خانة، وستتواصل معك الإدارة بعد الاعتماد لتحديد الموعد.",
+      ins_request_id: "رقم طلب التأمين",
+      ins_source_customer: "مقدَّم من العميل", ins_source_admin: "مُدخل من الإدارة",
+      head_dept_short: "رئيس قسم العلاج الطبيعي",
     },
     en: {
       brand_ekc: "EKC",
@@ -359,7 +387,7 @@
       pkg_rec_30: "30-Day Subscription", pkg_rec_90: "90-Day Subscription", pkg_rec_365: "12-Month Subscription",
       pkg_ins_assess: "Assessment Session (Insurance)", pkg_ins_6: "6-Session Package (Insurance)", pkg_ins_12: "12-Session Package (Insurance)",
       pkg_online: "Online Consultation — 20 min",
-      sessions_n: "{n} session(s)", visits_n: "{n} home visit(s)",
+      sessions_n: "{n} sessions", visits_n: "{n} home visits",
       limited_offer: "Limited-time offer",
       ch_cash: "Cash", ch_insurance: "Insurance",
       mode_home: "Home Visit", mode_online: "Online Consultation with Head of Physiotherapy",
@@ -397,7 +425,7 @@
       err_name: "Please enter the name.", err_mobile: "Please enter a valid mobile number starting with 05 (10 digits).",
       err_pdpl: "You must agree to the privacy policy (PDPL) to continue.",
       err_district: "Please choose a district.",
-      err_taken: "Sorry, this slot was just booked through another channel. Please choose another time.",
+      err_taken: "Sorry, this slot was just booked. Please choose another time.",
       err_balance: "No remaining balance in this package.",
       confirmed_title: "Your booking is confirmed",
       confirmed_sub: "The slot has been locked in the Unified Schedule immediately.",
@@ -593,7 +621,7 @@
       my_appts: "Appointments",
       h_pdpl: "Personal data protection (PDPL) consent recorded",
       h_booked_by: "Next session {id} booked from balance — {date} {time}",
-      h_deducted_n: "{u} session(s) deducted from balance — remaining {n}",
+      h_deducted_n: "Sessions deducted from balance: {u} — remaining: {n}",
       a_next_session_booked_staff: "Next session booked from client balance",
       book_next_session: "Book Next Session",
       book_from_balance: "Book from Balance",
@@ -667,6 +695,34 @@
       a_therapist_locked: "Therapist account locked",
       a_therapist_autolocked: "Therapist account locked automatically after 5 failed sign-in attempts",
       a_therapist_login_failed: "Failed therapist sign-in attempt",
+
+      // Round 6 — note edits, soft cancel, returning customer, customer insurance
+      h_note_edited: "Progress Note edited ({id}) — Pain: {pp} → {np}; Intervention: {pi} → {ni}; Recommendation: {pr} → {nr}",
+      a_note_edited: "Saved Progress Note edited",
+      h_cancelled: "Appointment {id} cancelled — {date} {time} (session returned to bookable balance) — Reason: {reason}",
+      h_cancelled_online: "Online consultation {id} cancelled — {date} {time} — Reason: {reason}",
+      a_booking_cancelled: "Appointment cancelled (soft cancel, record retained)",
+      h_package_credited: "Package added: {pkg} — sessions credited: {n} — total balance: {total}",
+      edit_note: "Edit Note", save_edit: "Save Edit", cancel_edit: "Cancel Edit",
+      note_edited_ok: "Note edit saved and recorded in the Edit History.",
+      note_unchanged: "No field in the note was changed.",
+      note_edited_meta: "Last edited",
+      cancel_booking: "Cancel Appointment", cancel_reason: "Cancellation reason (optional)", confirm_cancel: "Confirm Cancellation", keep_booking: "Go Back",
+      cancel_done: "Appointment cancelled and slot released in the Unified Schedule; the record is retained.",
+      cancel_done_restored: "Appointment cancelled and slot released; the session was returned to the bookable balance.",
+      cancelled_visits: "Cancelled appointments", cancel_reason_lbl: "Reason",
+      err_gender_conflict: "This mobile number is already registered to a client of a different gender. To protect data integrity, the recorded gender was not changed and the request was not processed. Please check the mobile number or contact administration.",
+      bal_remaining: "Remaining sessions", bal_reserved: "Booked in upcoming appointments", bal_bookable: "Available to book",
+      payer_home_q: "Payment method",
+      ins_customer_title: "Insurance Request — Injuries, Surgeries & Medical Conditions",
+      ins_customer_hint: "Choose your insurer and package, then enter your details. The request stays “Pending Insurance Approval” and no appointment is booked until administration approves it.",
+      ins_pick_pkg: "Choose the insurance package",
+      err_insurer: "Please choose the insurer.", err_policy: "Please enter the policy number.",
+      ins_req_sent_title: "Insurance request received",
+      ins_req_sent_sub: "Request status: Pending Insurance Approval. No appointment was booked and no slot was locked; administration will contact you after approval to schedule it.",
+      ins_request_id: "Insurance request ID",
+      ins_source_customer: "Submitted by client", ins_source_admin: "Entered by administration",
+      head_dept_short: "Head of Physiotherapy",
     }
   };
 
@@ -777,5 +833,21 @@
   window.addEventListener("storage", function (ev) { if (ev.key === LANG_KEY) setLang(getLang()); });
   window.addEventListener("pageshow", function () { var l = getLang(); if (l !== lang) setLang(l); else { applyHtmlLang(); applyDom(); } });
 
-  window.I18N = { t: t, L: L, get lang() { return lang; }, setLang: setLang, onChange: onChange, applyDom: applyDom, renderHeader: renderHeader, fmtDate: fmtDate, fmtDateTime: fmtDateTime, esc: esc, toast: toast, DICT: DICT };
+  // Arabic/English count agreement for session & visit labels
+  function countLabel(kind, n) {
+    n = Number(n) || 0;
+    if (lang === "en") {
+      if (kind === "visits") return n + (n === 1 ? " home visit" : " home visits");
+      return n + (n === 1 ? " session" : " sessions");
+    }
+    var forms = kind === "visits"
+      ? { one: "زيارة منزلية واحدة", two: "زيارتان منزليتان", few: "زيارات منزلية", many: "زيارة منزلية" }
+      : { one: "جلسة واحدة", two: "جلستان", few: "جلسات", many: "جلسة" };
+    if (n === 1) return forms.one;
+    if (n === 2) return forms.two;
+    var m100 = n % 100;
+    if (m100 >= 3 && m100 <= 10) return n + " " + forms.few;
+    return n + " " + forms.many;
+  }
+  window.I18N = { countLabel: countLabel, t: t, L: L, get lang() { return lang; }, setLang: setLang, onChange: onChange, applyDom: applyDom, renderHeader: renderHeader, fmtDate: fmtDate, fmtDateTime: fmtDateTime, esc: esc, toast: toast, DICT: DICT };
 })();

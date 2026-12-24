@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=6">
+<link rel="stylesheet" href="css/well-theme.css?v=7">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -85,8 +85,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=6"></script>
-<script src="js/store.js?v=6"></script>
+<script src="js/i18n.js?v=7"></script>
+<script src="js/store.js?v=7"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -176,6 +176,7 @@
           '<span class="badge ins">'+esc(L(r.insurer))+'</span><span class="badge">'+esc(t("policy"))+': '+esc(r.policy)+'</span><span class="badge">'+esc(t(Store.pkgOf(r.pkg).nameKey))+'</span>'+
           (r.district?'<span class="badge">'+esc(t("d_"+r.district))+'</span>':'')+'<span class="badge">'+esc(t("lbl_mobile"))+': <bdi dir="ltr">'+esc(r.mobile)+'</bdi></span>'+
           '<span class="badge '+c+'">'+esc(t("ins_"+r.status))+'</span>'+
+          '<span class="badge">'+esc(t(r.source==="customer"?"ins_source_customer":"ins_source_admin"))+'</span>'+
           (bk?'<span class="badge ok">'+esc(t("r4_scheduled_bk"))+': '+esc(I18N.fmtDate(bk.date))+' — '+esc(bk.time)+' · '+esc(therName(bk.therapistId))+'</span>':'')+'</div></div>'+
           (r.status==="pending"?'<div class="btn-row"><button class="btn sm" data-insok="'+r.id+'">'+esc(t("approve_schedule"))+'</button><button class="btn sm danger" data-insno="'+r.id+'">'+esc(t("reject"))+'</button></div>':'')+'</div>';
       }).join(""):'<div class="empty">'+esc(t("ins_none"))+'</div>')+'</div></div>';
@@ -224,7 +225,7 @@
     $("insCancel").onclick=closeInsApprove;
     $("insConfirm").onclick=function(){
       var res=Store.approveInsurance(insApprove.id,{therapistId:insApprove.tid,date:insApprove.date,time:insApprove.time});
-      if(!res.ok){ insApprove.time=null; renderInsApprove(); var e=$("insErr"); if(e){ e.textContent=t(res.error==="gender_mismatch"?"err_gender_mismatch":res.error==="therapist"?"err_th_unavailable":res.error==="gender"?"r4_ins_gender_missing":"err_taken"); e.classList.remove("hidden"); } return; }
+      if(!res.ok){ insApprove.time=null; renderInsApprove(); var e=$("insErr"); if(e){ e.textContent=t(res.error==="gender_mismatch"?"err_gender_mismatch":res.error==="therapist"?"err_th_unavailable":res.error==="gender"?"r4_ins_gender_missing":res.error==="gender_conflict"?"err_gender_conflict":"err_taken"); e.classList.remove("hidden"); } return; }
       schedDate=res.booking.date;
       closeInsApprove(); I18N.toast(t("ins_approved_msg")); render();
     };
@@ -331,10 +332,22 @@
     $("bkBody").innerHTML='<div class="card"><dl class="kv"><dt>'+esc(t("booking_id"))+'</dt><dd>'+esc(b.id)+'</dd><dt>'+esc(t("lbl_name"))+'</dt><dd>'+esc(L(p.name))+'</dd><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd>'+
       '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+(Store.pkgOf(p.pkg).includesKey?'<dt>'+esc(t("pkg_includes"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).includesKey))+'</dd>':'')+'<dt>'+esc(t("package_balance"))+'</dt><dd>'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</dd></dl><div style="margin-top:8px">'+statusBadge(b.status)+'</div>'+
+      (b.status==="cancelled"?'<div class="small muted" style="margin-top:6px">'+esc(t("cancel_reason_lbl"))+': '+esc(b.cancelReason||"—")+(b.cancelledAt?' · '+esc(I18N.fmtDateTime(b.cancelledAt)):'')+(b.cancelledBy?' · '+esc(actorLabel(b.cancelledBy)):'')+'</div>':'')+
       (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.intervention||b.note.text))+(b.note.recommendation&&L(b.note.recommendation)?'<br><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(b.note.recommendation)):'')+'</div>':'')+
       reassignHtml(b,p)+
+      (b.status==="scheduled" ? (adminCancelId===b.id
+        ? '<div class="book-next" style="margin-top:10px"><label class="field"><span class="small">'+esc(t("cancel_reason"))+'</span><input type="text" id="cxReason"></label><div class="btn-row"><button class="btn sm danger" id="cxOk">'+esc(t("confirm_cancel"))+'</button><button class="btn sm ghost" id="cxNo">'+esc(t("keep_booking"))+'</button></div></div>'
+        : '<div class="btn-row" style="margin-top:10px"><button class="btn sm ghost" id="cxStart">'+esc(t("cancel_booking"))+'</button></div>') : '')+
       '<div class="btn-row" style="margin-top:10px"><button class="btn sm secondary" id="bkToFile">'+esc(t("open_clinical_file"))+'</button>'+(p.track!=="online"&&Store.balance(p.id).bookable>0?'<button class="btn sm" id="bkToBook">'+esc(t("book_from_balance"))+'</button>':'')+'</div></div>';
     bindReassign(b);
+    var cxs=$("cxStart"); if(cxs) cxs.onclick=function(){ adminCancelId=b.id; showBk(b.id); };
+    var cxn=$("cxNo"); if(cxn) cxn.onclick=function(){ adminCancelId=null; showBk(b.id); };
+    var cxo=$("cxOk"); if(cxo) cxo.onclick=function(){
+      var rs=$("cxReason"); var r=Store.cancelBooking(b.id, "admin", rs?rs.value:"");
+      adminCancelId=null;
+      if(r.ok) I18N.toast(t(r.restored?"cancel_done_restored":"cancel_done"));
+      render(); showBk(b.id);
+    };
     $("bkToFile").onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,false); };
     var btb=$("bkToBook"); if(btb) btb.onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,true); };
     $("bkOverlay").classList.remove("hidden");
@@ -345,6 +358,7 @@
 
   /* ---------- clinical file (Round 3) ---------- */
   var ptOpen=null, abook=null; // abook: {tid, date, time}
+  var adminEditNote=null, adminEditDraft=null, adminCancelId=null;
   function openPt(pid, booking){
     ptOpen=pid; abook=null;
     if(booking) startAdminBook();
@@ -363,8 +377,19 @@
   }
   function noteHtml(x){
     var n=x.note, iv=n.intervention||n.text, rc=n.recommendation;
-    return '<li class="note"><div class="when">'+esc(n.at?I18N.fmtDateTime(n.at):I18N.fmtDate(x.date)+' — '+esc(x.time))+' · '+esc(therName(x.therapistId))+'</div>'+
-      '<span class="pain">'+esc(t("pain_lbl"))+': '+n.pain+'/10</span><div><b>'+esc(t("intervention_lbl"))+':</b> '+esc(L(iv))+'</div>'+(rc&&L(rc)?'<div><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(rc))+'</div>':'')+'</li>';
+    var editing = adminEditNote===x.id && adminEditDraft;
+    var body;
+    if(editing){
+      body='<label class="field"><span>'+esc(t("pain_lbl"))+'</span><input type="number" id="anPain" min="0" max="10" value="'+(adminEditDraft.pain==null?"":adminEditDraft.pain)+'"></label>'+
+        '<label class="field"><span>'+esc(t("intervention_lbl"))+'</span><textarea id="anIv">'+esc(adminEditDraft.intervention)+'</textarea></label>'+
+        '<label class="field"><span>'+esc(t("reco_lbl"))+'</span><textarea id="anRc">'+esc(adminEditDraft.recommendation)+'</textarea></label>'+
+        '<div class="error hidden" id="anErr"></div><div class="btn-row"><button class="btn sm" data-ansave="'+x.id+'">'+esc(t("save_edit"))+'</button><button class="btn sm ghost" id="anCancel">'+esc(t("cancel_edit"))+'</button></div>';
+    } else {
+      body='<span class="pain">'+esc(t("pain_lbl"))+': '+n.pain+'/10</span><div><b>'+esc(t("intervention_lbl"))+':</b> '+esc(L(iv))+'</div>'+(rc&&L(rc)?'<div><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(rc))+'</div>':'')+
+        (x.status==="completed"?'<div class="btn-row" style="margin-top:6px"><button class="btn sm secondary" data-anedit="'+x.id+'">'+esc(t("edit_note"))+'</button></div>':'')+
+        (n.updatedAt?'<div class="small muted">'+esc(t("note_edited_meta"))+': '+esc(I18N.fmtDateTime(n.updatedAt))+'</div>':'');
+    }
+    return '<li class="note"><div class="when">'+esc(n.at?I18N.fmtDateTime(n.at):I18N.fmtDate(x.date)+' — '+esc(x.time))+' · '+esc(therName(x.therapistId))+' · '+esc(x.id)+'</div>'+body+'</li>';
   }
   function renderPt(){
     if(!ptOpen) return;
@@ -405,7 +430,7 @@
       }
       h+='</div>';
     }
-    h+='<div class="card"><h3>'+esc(t("bookings_list"))+'</h3>'+(all.length?'<ul class="timeline">'+all.slice().reverse().map(function(b){ return '<li><div class="when">'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+' · '+esc(therName(b.therapistId))+'</div>'+statusBadge(b.status)+' '+chBadge(b.channel)+' <span class="badge">'+esc(b.id)+'</span></li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("no_appts"))+'</div>')+'</div>';
+    h+='<div class="card"><h3>'+esc(t("bookings_list"))+'</h3>'+(all.length?'<ul class="timeline">'+all.slice().reverse().map(function(b){ return '<li><div class="when">'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+' · '+esc(therName(b.therapistId))+'</div>'+statusBadge(b.status)+' '+chBadge(b.channel)+' <span class="badge">'+esc(b.id)+'</span>'+(b.status==="scheduled"?' <button type="button" class="btn sm ghost" data-cxb="'+b.id+'">'+esc(t("cancel_booking"))+'</button>':'')+(b.status==="cancelled"&&b.cancelReason?'<div class="small muted">'+esc(t("cancel_reason_lbl"))+': '+esc(b.cancelReason)+'</div>':'')+'</li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("no_appts"))+'</div>')+'</div>';
     h+='<div class="card"><h3>'+esc(t("all_progress_notes"))+'</h3>'+(notes.length?'<ul class="timeline">'+notes.map(noteHtml).join("")+'</ul>':'<div class="empty">'+esc(t("no_notes"))+'</div>')+'</div>';
     var sn=p.supervisorNotes||[];
     h+='<div class="card"><h3>'+esc(t("supervisor_note"))+'</h3>'+(sn.length?sn.slice().reverse().map(function(n){ return '<div class="sup-note"><div class="small muted">'+esc(I18N.fmtDateTime(n.at))+' · '+esc(L(n.by))+'</div>'+esc(L(n.text))+'</div>'; }).join(""):'<div class="small muted">'+esc(t("no_sup_notes"))+'</div>')+
@@ -424,6 +449,19 @@
       if(!r.ok){ abook.time=null; renderPt(); var e=$("abErr"); if(e){ e.textContent=t(r.error==="balance"?"no_balance_left":r.error==="gender_mismatch"?"err_gender_mismatch":r.error==="therapist"?"err_th_unavailable":"err_taken"); e.classList.remove("hidden"); } return; }
       abook=null; I18N.toast(t("next_session_booked_ok")); render(); renderPt();
     };
+    document.querySelectorAll("#ptBody [data-anedit]").forEach(function(x){ x.onclick=function(){
+      var b=Store.booking(x.dataset.anedit); var n=b&&b.note; if(!n) return;
+      adminEditNote=b.id; adminEditDraft={ pain:n.pain, intervention:L(n.intervention||n.text), recommendation:L(n.recommendation) };
+      renderPt();
+    }; });
+    var anc=$("anCancel"); if(anc) anc.onclick=function(){ adminEditNote=null; adminEditDraft=null; renderPt(); };
+    document.querySelectorAll("#ptBody [data-ansave]").forEach(function(x){ x.onclick=function(){
+      var pain=$("anPain"), iv=$("anIv"), rc=$("anRc");
+      var r=Store.editProgressNote(x.dataset.ansave, { pain: pain?pain.value:null, intervention: iv?iv.value:"", recommendation: rc?rc.value:"" }, "admin");
+      if(!r.ok){ var e=$("anErr"); if(e){ e.textContent=t(r.error==="unchanged"?"note_unchanged":"err_note"); e.classList.remove("hidden"); } return; }
+      adminEditNote=null; adminEditDraft=null; I18N.toast(t("note_edited_ok")); render(); renderPt();
+    }; });
+    document.querySelectorAll("#ptBody [data-cxb]").forEach(function(x){ x.onclick=function(){ adminCancelId=x.dataset.cxb; closePt(); showBk(x.dataset.cxb); }; });
     $("supSave").onclick=function(){
       var v=$("supText").value.trim();
       if(!v){ $("supText").focus(); return; }

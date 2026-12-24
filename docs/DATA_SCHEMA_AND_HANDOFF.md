@@ -129,7 +129,12 @@ CREATE TABLE bookings (
   customer_note     TEXT,
   started_at        TIMESTAMPTZ,
   completed_at      TIMESTAMPTZ,
+  cancelled_at      TIMESTAMPTZ,                  -- soft cancel only; row is retained
+  cancelled_by      VARCHAR(20),                  -- 'customer' | 'admin' | therapist id
+  cancel_reason     TEXT,
+  deleted_at        TIMESTAMPTZ,                  -- reserved for soft-delete marker; application never issues DELETE
   created_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
   -- slot grid validation
   CHECK (
     (mode = 'home'   AND time IN ('09:00','10:00','11:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00'))
@@ -179,8 +184,22 @@ CREATE TABLE progress_notes (
   intervention     TEXT NOT NULL,
   recommendation   TEXT,
   is_draft         BOOLEAN NOT NULL DEFAULT FALSE,
+  record_version   INTEGER NOT NULL DEFAULT 1,    -- incremented on every saved edit
+  edited_by        VARCHAR(20),                   -- assigned therapist id or 'admin'
   created_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE progress_note_versions (             -- immutable previous versions; never updated or deleted
+  id               BIGSERIAL PRIMARY KEY,
+  booking_id       VARCHAR(20) NOT NULL REFERENCES bookings(id),
+  record_version   INTEGER NOT NULL,
+  pain_score       SMALLINT,
+  intervention     TEXT,
+  recommendation   TEXT,
+  superseded_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+  superseded_by    VARCHAR(20) NOT NULL,
+  UNIQUE (booking_id, record_version)
 );
 ```
 
@@ -201,6 +220,7 @@ CREATE TABLE patient_edit_history (
   id          BIGSERIAL PRIMARY KEY,
   patient_id  VARCHAR(20) NOT NULL REFERENCES patients(id),
   actor       VARCHAR(20) NOT NULL,               -- 'customer' | 'admin' | 'system' | therapist id
+  record_id   VARCHAR(20) NOT NULL,               -- booking, note, request, or patient id that changed
   event_key   VARCHAR(40) NOT NULL,               -- h_created, h_pdpl, h_package, h_booked, h_booked_by,
                                                   -- h_started, h_completed, h_deducted, h_reassigned,
                                                   -- h_ins_approved, h_supervisor
@@ -218,7 +238,8 @@ CREATE TABLE audit_log (
   actor       VARCHAR(20) NOT NULL,
   action      VARCHAR(60) NOT NULL,               -- a_booking_created, a_next_session_booked, a_session_started, ...
   category    VARCHAR(20) NOT NULL,               -- bookings | sessions | insurance | therapists | system
-  ref         VARCHAR(80)
+  ref         VARCHAR(80),                        -- record id
+  detail      TEXT                                -- what changed, including previous -> new values
 );
 CREATE INDEX idx_audit_cat_ts ON audit_log(category, ts DESC);
 ```
@@ -424,3 +445,57 @@ Login failure response includes remaining attempts; after 5 failures → `423 lo
 - [ ] Connect Well screening flow output via `screening_result_id`.
 - [ ] Verify PDPL consent capture and audit logging.
 - [ ] Bilingual AR/EN QA on mobile and desktop for all three portals.
+
+
+---
+
+## 8. DAMA-DMBOK Data Lifecycle & Governance
+
+The demo keeps one shared store (`well_ekc_demo_v3`) so the customer, the Unified Master Schedule, the therapist, and the Lead Doctor / Admin see the same record. Production replaces that store with the tables above, but the lifecycle and governance rules stay the same.
+
+### 8.1 Lifecycle
+
+1. **Intake & PDPL.** A customer or the Insurance Desk creates or matches a patient by mobile number and records `pdpl_consent_at`. A returning mobile keeps its stored gender. If the submitted gender differs, the request is rejected (`gender_conflict`) and nothing is overwritten. A new home package bought by a returning mobile is credited to `total` and appended to the package history.
+2. **Slot locking / insurance state machine.** A confirmed cash booking, or an approved and scheduled insurance booking, locks one therapist/date/time. A pending insurance request, including a customer request from Home Visits → Injuries, locks nothing and stays `pending` until the desk approves and schedules it or rejects it. Muscle Recovery home visits remain cash only.
+3. **Clinical execution & Progress Notes.** The assigned therapist starts the session, may save a draft, then completes the session. Completion writes the Progress Note and deducts one session. A saved note can later be edited by that session's therapist or by the Lead Doctor. The previous values are kept as a version.
+4. **Immutable edit history & audit.** Create, package credit, booking, start, completion, deduction, note edit (previous → new), reassignment, insurance decision, supervisor note, and soft-cancel each append a history row and an audit row with actor, timestamp, record id, and what changed.
+5. **Retention / export.** Clinical, booking, note-version, edit-history, and audit rows are retained and exportable. They are not removed by application actions.
+
+### 8.2 Master & reference data
+
+| Domain | Source of truth | Rule |
+|---|---|---|
+| Therapists | `therapists` | Gender, status, and identity drive assignment. Suspended or locked therapists are not assigned. |
+| Packages | `packages` | Session counts and approved prices. Returning purchases add sessions; they do not replace the previous total silently. |
+| Districts | district catalogue | Required for home visits. |
+| Insurers | insurer catalogue | Bupa, Tawuniya, Medgulf. |
+| Unified Master Schedule | `bookings` that lock a slot | One active lock per therapist + date + time. Cancelled rows do not lock. |
+
+### 8.3 Data quality (DAMA dimensions)
+
+| Dimension | Rule in this system |
+|---|---|
+| Uniqueness | One patient identity per mobile. A conflicting gender is rejected, not merged. |
+| Completeness | PDPL consent, gender, and, for home visits, district are required before a booking or insurance request is stored. |
+| Consistency | Remaining = total − used. Reserved = upcoming scheduled or in-progress home bookings that lock a slot. Bookable = remaining − reserved. Confirmation and Appointments show the same three figures. |
+| Validity | Home therapist gender must match the patient. Pain is 0–10. A completed note needs an intervention. Insurance approval uses the same gender rule. |
+| Timeliness | `created_at`, `updated_at`, `started_at`, `completed_at`, `cancelled_at`, and consent timestamps are written when the event happens. |
+| Lineage | Every material change records actor, timestamp, record id, and the change, in `patient_edit_history` and `audit_log`. Note edits also store previous → new pain, intervention, and recommendation. |
+
+### 8.4 Access and privacy
+
+- Customer: own booking and own appointments by mobile, after PDPL consent.
+- Therapist: assigned patients and sessions only. May edit a saved Progress Note only for a session assigned to that therapist.
+- Lead Doctor / Admin: schedule, files, insurance desk, reassignment, cancellation, and note correction.
+- Audit and edit history are readable for governance and are not editable from the portals.
+- The public demo contains fictional data only.
+
+### 8.5 Soft delete and retention
+
+- **No hard delete.** Patients, bookings, Progress Notes, insurance requests, supervisor notes, edit history, and audit rows are never physically deleted by the application. `DELETE` is revoked from application roles on clinical and audit tables.
+- **Cancellation is the booking removal path.** Cancel Appointment is available for a `scheduled` booking from Admin (booking details or the patient file) and from the customer's Appointments view. It sets `status = 'cancelled'`, `cancelled_at`, `cancelled_by`, and optional `cancel_reason`. The slot is released immediately because cancelled bookings do not lock. If the cancelled booking was a scheduled home session, it no longer counts as reserved, so the session returns to the bookable balance. The cancelled row stays visible in cancelled history.
+- **`deleted_at`.** If a future administrative retirement is required, set `deleted_at` and keep the row. Do not issue `DELETE`.
+- **Versions.** Editing a saved Progress Note increments `record_version` and inserts the previous values into `progress_note_versions`. Versions are append-only.
+- **Immutable lineage.** `patient_edit_history`, `progress_note_versions`, and `audit_log` are append-only. Application roles have no `UPDATE` or `DELETE` on them.
+- **Retention.** Clinical records, booking history, note versions, edit history, and audit logs are kept for the retention period required by Saudi Ministry of Health healthcare-record rules and the Saudi PDPL. During that period there is no application hard delete. Disposal after the retention period, if legally permitted, is a controlled archival process outside the booking, therapist, and admin screens.
+- **Demo reset.** The demo's Reset control restores fictional seed data for testing. It is not a production deletion path and must not be implemented as a hard delete of real clinical records.
