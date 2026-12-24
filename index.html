@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=4">
+<link rel="stylesheet" href="css/well-theme.css?v=5">
 <style>
 body.cust{background:var(--ivory)}
 body.cust .hero{background:linear-gradient(135deg,#3b1fa8 0%,#5b2fd6 50%,var(--purple) 100%);border-radius:28px;padding:28px 22px}
@@ -198,8 +198,8 @@ body.cust .demo-banner{background:#fff}
 
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
+<script src="js/i18n.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
 <script>
 (function(){
   var t = I18N.t, L = I18N.L, esc = I18N.esc;
@@ -490,8 +490,7 @@ body.cust .demo-banner{background:#fff}
       if(!isOnlineClient){
         h += bal.bookable>0 ? '<button class="btn" id="bnNext">'+esc(t("book_next"))+'</button>' : '<span class="badge warn">'+esc(bal.remaining<=0?t("balance_empty"):t("balance_reserved_full"))+'</span>';
       }
-      h += '<button class="btn '+(isOnlineClient?'':'secondary')+'" id="bnOnline">'+esc(t("book_online_balance"))+'</button></div>'+
-        '<p class="small muted" style="margin-top:8px">'+esc(t("online_for_all"))+' '+esc(t("online_no_balance"))+'</p>';
+      h += '</div>';
     }
     h += '</div>';
 

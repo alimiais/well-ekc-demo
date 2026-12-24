@@ -13,8 +13,8 @@
   function nextDay(base, days) { var d = new Date(base); for (var i = 0; i < 14; i++) { if (days.indexOf(d.getDay()) >= 0) return iso(d); d = addDays(d, 1); } return iso(d); }
 
   var THERAPISTS = [
-    { id: "PTM", gender: "m", name: { ar: "أ. وائل", en: "Wael" }, email: "ptm@ekc-demo.example", specialty: { ar: "علاج طبيعي — إصابات وحالات مرضية", en: "Physiotherapy — Injuries & Medical Conditions" }, status: "active", otpActivated: true, otpVerified: true },
-    { id: "PTF", gender: "f", name: { ar: "أ. ولاء", en: "Walaa" }, email: "ptf@ekc-demo.example", specialty: { ar: "علاج طبيعي — الاستشفاء العضلي والتأهيل", en: "Physiotherapy — Muscle Recovery & Rehab" }, status: "active", otpActivated: false, otpVerified: false }
+    { id: "PTM", gender: "m", name: { ar: "أ. وائل", en: "Wael" }, email: "ptm@ekc-demo.example", specialty: { ar: "علاج طبيعي — إصابات وحالات مرضية", en: "Physiotherapy — Injuries & Medical Conditions" }, status: "active", failedAttempts: 0, otpActivated: true, otpVerified: true },
+    { id: "PTF", gender: "f", name: { ar: "أ. ولاء", en: "Walaa" }, email: "ptf@ekc-demo.example", specialty: { ar: "علاج طبيعي — الاستشفاء العضلي والتأهيل", en: "Physiotherapy — Muscle Recovery & Rehab" }, status: "active", failedAttempts: 0, otpActivated: false, otpVerified: false }
   ];
 
   var TRACKS = [
@@ -74,8 +74,8 @@
       { id: "B-2005", patientId: "P-1005", patientGender: "M", therapistId: "HEAD", date: mon, time: "14:20", mode: "online", channel: "cash", status: "scheduled" }
     ];
     var ins = [
-      { id: "INS-3001", name: { ar: "فيصل الدوسري (تجريبي)", en: "Faisal Aldosari (mock)" }, mobile: "0500000006", insurer: { ar: "شركة تأمين تجريبية أ", en: "Mock Insurer A" }, policy: "POL-000123", pkg: "ins_6", status: "pending" },
-      { id: "INS-3002", name: { ar: "هند القحطاني (تجريبي)", en: "Hind Alqahtani (mock)" }, mobile: "0500000007", insurer: { ar: "شركة تأمين تجريبية ب", en: "Mock Insurer B" }, policy: "POL-000456", pkg: "ins_12", status: "approved" }
+      { id: "INS-3001", name: { ar: "فيصل الدوسري (تجريبي)", en: "Faisal Aldosari (mock)" }, mobile: "0500000006", patientGender: "M", district: "hittin", track: "injuries", insurer: { ar: "بوبا العربية", en: "Bupa Arabia" }, policy: "POL-000123", pkg: "ins_6", status: "pending", createdAt: Date.now() - 3600000 * 4 },
+      { id: "INS-3002", name: { ar: "هند القحطاني (تجريبي)", en: "Hind Alqahtani (mock)" }, mobile: "0500000007", patientGender: "F", district: "qurtubah", track: "injuries", insurer: { ar: "التعاونية", en: "Tawuniya" }, policy: "POL-000456", pkg: "ins_12", status: "approved", createdAt: Date.now() - 3600000 * 3, decidedAt: Date.now() - 3600000 * 2 }
     ];
     var audit = [
       { ts: Date.now() - 3600000 * 5, actor: "system", action: "a_seed", ref: "" },
@@ -94,6 +94,11 @@
     data.patients.forEach(function (p) {
       if (!normPG(p.patientGender)) p.patientGender = normPG(p.genderPref) || (p.genderPref === "f" ? "F" : p.genderPref === "m" ? "M" : "");
       if (!p.genderPref && p.patientGender) p.genderPref = toLowerG(p.patientGender);
+    });
+    (data.insurance || []).forEach(function (r) {
+      r.track = "injuries";
+      if (!r.patientGender) r.patientGender = "";
+      if (r.insurer && typeof r.insurer === "string") r.insurer = { ar: r.insurer, en: r.insurer };
     });
     (data.bookings || []).forEach(function (b) {
       if (!normPG(b.patientGender)) { var p = data.patients.filter(function (x) { return x.id === b.patientId; })[0]; b.patientGender = p ? normPG(p.patientGender) : ""; }
@@ -129,6 +134,7 @@
       if (v.pkgId) { var pn = pkgNames(v.pkgId); v.pkg = pn.ar; }
       var m = H(e.key, v); e.actionAr = m.ar;
       if (v.pkgId) { v.pkg = pkgNames(v.pkgId).en; }
+      if (e.varsEn) Object.keys(e.varsEn).forEach(function (k) { v[k] = e.varsEn[k]; });
       e.actionEn = H(e.key, v).en;
       var a = actorNames(e.actor); e.actorAr = a.ar; e.actorEn = a.en;
     });
@@ -154,6 +160,7 @@
   function ensureExtras() {
     (data.patients || []).forEach(ensurePatientExtras);
     (data.therapists || []).forEach(function (t) {
+      if (typeof t.failedAttempts !== "number") t.failedAttempts = 0;
       if (typeof t.otpVerified !== "boolean") t.otpVerified = !!t.otpActivated;
       t.otpActivated = t.otpVerified;
     });
@@ -233,7 +240,15 @@
     });
   }
 
-  function log(actor, action, ref) { data.audit.unshift({ ts: Date.now(), actor: actor, action: action, ref: ref || "" }); }
+  function categoryOf(action) {
+    action = String(action || "");
+    if (action.indexOf("insurance") >= 0) return "insurance";
+    if (action.indexOf("therapist") >= 0) return "therapists";
+    if (action.indexOf("session") >= 0 || action.indexOf("supervisor") >= 0) return "sessions";
+    if (action.indexOf("booking") >= 0 || action.indexOf("booked") >= 0) return "bookings";
+    return "system";
+  }
+  function log(actor, action, ref) { data.audit.unshift({ ts: Date.now(), actor: actor, action: action, ref: ref || "", category: categoryOf(action) }); }
 
   function validDate(d) { return /^\d{4}-\d{2}-\d{2}$/.test(String(d)) && d >= today(); }
 
@@ -438,7 +453,7 @@
   function isAssigned(tid, pid) { return data.bookings.some(function (b) { return b.therapistId === tid && b.patientId === pid && b.status !== "cancelled"; }); }
 
   /* ---------- Therapist login (Round 3): first-time OTP -> email + password ---------- */
-  var DEMO_OTP = "1234", DEMO_PASSWORD = "demo";
+  var DEMO_OTP = "1234", DEMO_PASSWORD = "demo", MAX_ATTEMPTS = 5;
   function verifyOtp(id, code) {
     reload();
     var th = find(data.therapists, id); if (!th) return { ok: false, error: "therapist" };
@@ -453,7 +468,17 @@
     var th = find(data.therapists, id); if (!th) return { ok: false, error: "therapist" };
     if (th.status === "suspended" || th.status === "locked") return { ok: false, error: th.status };
     if (!th.otpVerified) return { ok: false, error: "otp_first" };
-    if (String(email || "").trim().toLowerCase() !== String(th.email).toLowerCase() || String(password || "") !== DEMO_PASSWORD) return { ok: false, error: "credentials" };
+    if (String(email || "").trim().toLowerCase() !== String(th.email).toLowerCase() || String(password || "") !== DEMO_PASSWORD) {
+      th.failedAttempts = (th.failedAttempts || 0) + 1;
+      if (th.failedAttempts >= MAX_ATTEMPTS) {
+        th.status = "locked"; th.failedAttempts = 0;
+        log(id, "a_therapist_autolocked", id); save();
+        return { ok: false, error: "locked" };
+      }
+      log(id, "a_therapist_login_failed", id); save();
+      return { ok: false, error: "credentials", left: MAX_ATTEMPTS - th.failedAttempts };
+    }
+    th.failedAttempts = 0;
     log(id, "a_therapist_login", id); save();
     return { ok: true };
   }
@@ -469,16 +494,124 @@
     var r = find(data.insurance, id); if (!r) return;
     r.status = status; log("admin", status === "approved" ? "a_insurance_approved" : "a_insurance_rejected", id); save();
   }
+  // status: "active" | "suspended" | "locked"
   function setTherapistStatus(id, status) {
     reload();
-    var t = find(data.therapists, id); if (!t) return;
-    t.status = status; log("admin", status === "active" ? "a_therapist_reactivated" : "a_therapist_suspended", id); save();
+    var t = find(data.therapists, id); if (!t) return { ok: false };
+    var prev = t.status;
+    t.status = status;
+    if (status === "active") t.failedAttempts = 0;
+    var act = status === "suspended" ? "a_therapist_suspended" : status === "locked" ? "a_therapist_locked" : (prev === "locked" ? "a_therapist_unlocked" : "a_therapist_reactivated");
+    log("admin", act, id); save();
+    return { ok: true };
   }
+  // o: {nameAr, nameEn, email, gender: "m"|"f" (or "PTM"|"PTF"), specialty}
   function addTherapist(o) {
     reload();
-    var id = "PT" + (++data.seq);
-    data.therapists.push({ id: id, gender: o.gender, name: { ar: o.nameAr, en: o.nameEn || o.nameAr }, email: o.email || (id.toLowerCase() + "@ekc-demo.example"), specialty: { ar: o.specialty || "", en: o.specialty || "" }, status: "active", otpActivated: false, otpVerified: false });
-    log("admin", "a_therapist_added", id); save(); return id;
+    var email = String(o.email || "").trim().toLowerCase();
+    if (email && data.therapists.some(function (t) { return String(t.email).toLowerCase() === email; })) return { ok: false, error: "email" };
+    var g = String(o.gender || "").toLowerCase();
+    g = g === "ptf" ? "f" : g === "ptm" ? "m" : g;
+    if (g !== "m" && g !== "f") return { ok: false, error: "gender" };
+    var id = (g === "f" ? "PTF" : "PTM") + "-" + (++data.seq);
+    var sp = o.specialty || "";
+    data.therapists.push({ id: id, gender: g, name: { ar: o.nameAr, en: o.nameEn || o.nameAr }, email: email || (id.toLowerCase() + "@ekc-demo.example"),
+      specialty: { ar: sp, en: sp }, status: "active", otpActivated: false, otpVerified: false, failedAttempts: 0, createdAt: Date.now() });
+    log("admin", "a_therapist_added", id); save(); return { ok: true, id: id };
+  }
+
+  /* ---------- Round 4: Insurance Desk (Injuries, Surgeries & Medical Conditions track only) ---------- */
+  var INSURERS = {
+    bupa: { ar: "بوبا العربية", en: "Bupa Arabia" },
+    tawuniya: { ar: "التعاونية", en: "Tawuniya" },
+    medgulf: { ar: "ميدغلف", en: "MedGulf" }
+  };
+  // o: {name, patientGender: "M"|"F", mobile, district, insurer: key, policy, pkg}
+  // A new request is "pending": it is NOT a booking and never locks any slot.
+  function addInsuranceRequest(o) {
+    reload();
+    var pg = normPG(o.patientGender);
+    if (!pg) return { ok: false, error: "gender" };
+    var name = String(o.name || "").trim();
+    var mob = normMobile(o.mobile);
+    if (!name || !/^05\d{8}$/.test(mob)) return { ok: false, error: "form" };
+    if (!find(INSURANCE_PACKAGES, o.pkg)) return { ok: false, error: "pkg" };
+    var ins = INSURERS[o.insurer] || (o.insurer ? { ar: String(o.insurer), en: String(o.insurer) } : INSURERS.bupa);
+    var r = { id: "INS-" + (++data.seq), name: { ar: name, en: name }, mobile: mob, patientGender: pg, district: o.district || "",
+      track: "injuries", insurer: ins, policy: String(o.policy || "").trim() || ("POL-" + data.seq), pkg: o.pkg, status: "pending", createdAt: Date.now() };
+    data.insurance.unshift(r);
+    log("admin", "a_insurance_created", r.id); save();
+    return { ok: true, request: r };
+  }
+  function rejectInsurance(id) {
+    reload();
+    var r = find(data.insurance, id); if (!r || r.status !== "pending") return { ok: false, error: "state" };
+    r.status = "rejected"; r.decidedAt = Date.now();
+    log("admin", "a_insurance_rejected", id); save();
+    return { ok: true };
+  }
+  // Approve & Schedule: o {therapistId, date, time}. The slot is locked only now.
+  function approveInsurance(id, o) {
+    reload();
+    var r = find(data.insurance, id); if (!r || r.status !== "pending") return { ok: false, error: "state" };
+    var pg = normPG(r.patientGender); if (!pg) return { ok: false, error: "gender" };
+    var g = toLowerG(pg);
+    var th = find(data.therapists, o.therapistId);
+    if (!th || th.status !== "active") return { ok: false, error: "therapist" };
+    if (th.gender !== g) return { ok: false, error: "gender_mismatch" };
+    if (!validDate(o.date)) return { ok: false, error: "date" };
+    if (homeSlots().indexOf(o.time) < 0) return { ok: false, error: "slot" };
+    if (isTaken(th.id, o.date, o.time)) return { ok: false, error: "taken" };
+    var pk = pkgOf(r.pkg);
+    var p = data.patients.filter(function (x) { return x.mobile === r.mobile; })[0];
+    var created = false;
+    if (!p) {
+      p = { id: "P-" + (++data.seq), name: { ar: r.name.ar, en: r.name.en }, mobile: r.mobile, track: "injuries", pkg: r.pkg,
+        total: pk.sessions || 1, used: 0, channel: "insurance", patientGender: pg, genderPref: g, district: r.district || "", editHistory: [] };
+      data.patients.push(p); created = true;
+      hist(p, "system", "h_created", {});
+    } else {
+      p.patientGender = pg; p.genderPref = g; p.channel = "insurance"; p.track = "injuries"; p.pkg = r.pkg;
+      p.total = (pk.sessions || 1) + (p.used || 0);
+      if (r.district) p.district = r.district;
+      if (!Array.isArray(p.editHistory)) p.editHistory = [];
+    }
+    p.insurer = r.insurer; p.policy = r.policy;
+    hist(p, "admin", "h_package", { pkgId: r.pkg });
+    var b = { id: "B-" + (++data.seq), patientId: p.id, patientGender: pg, therapistId: th.id, date: o.date, time: o.time, mode: "home",
+      channel: "insurance", insuranceStatus: "approved", insuranceId: r.id, status: "scheduled", createdAt: Date.now(), bookedBy: "admin", sessionNo: 1 };
+    data.bookings.push(b);
+    hist(p, "admin", "h_ins_approved", { id: b.id, date: b.date, time: b.time });
+    r.status = "approved"; r.decidedAt = Date.now(); r.bookingId = b.id; r.patientId = p.id;
+    log("admin", "a_insurance_approved", r.id + " / " + b.id);
+    save();
+    return { ok: true, booking: b, patient: p, created: created };
+  }
+
+  /* ---------- Round 4: Admin session distribution / reassignment ---------- */
+  function reassignBooking(bookingId, newTid) {
+    reload();
+    var b = find(data.bookings, bookingId); if (!b) return { ok: false, error: "booking" };
+    if (b.mode !== "home" || b.status !== "scheduled") return { ok: false, error: "state" };
+    if (b.therapistId === newTid) return { ok: false, error: "same" };
+    var p = find(data.patients, b.patientId);
+    var pg = normPG(b.patientGender) || (p ? normPG(p.patientGender) : "") || "M";
+    var g = toLowerG(pg);
+    var th = find(data.therapists, newTid);
+    if (!th || th.status !== "active") return { ok: false, error: "therapist" };
+    if (th.gender !== g) return { ok: false, error: "gender_mismatch" };
+    var other = slotBooking(newTid, b.date, b.time);
+    if (other && other.id !== b.id) return { ok: false, error: "taken" };
+    var from = b.therapistId, fromTh = find(data.therapists, from);
+    b.therapistId = newTid; b.reassignedAt = Date.now();
+    if (!Array.isArray(b.reassignLog)) b.reassignLog = [];
+    b.reassignLog.push({ at: b.reassignedAt, from: from, to: newTid });
+    hist(p, "admin", "h_reassigned", { id: b.id, date: b.date, time: b.time, from: fromTh ? fromTh.name.ar + " (" + from + ")" : from, to: th.name.ar + " (" + newTid + ")" }, b.reassignedAt);
+    var lastH = p && p.editHistory[p.editHistory.length - 1];
+    if (lastH && lastH.key === "h_reassigned") { lastH.varsEn = { from: fromTh ? fromTh.name.en + " (" + from + ")" : from, to: th.name.en + " (" + newTid + ")" }; refreshHistory(p); }
+    log("admin", "a_session_reassigned", b.id + ": " + from + " → " + newTid);
+    save();
+    return { ok: true, booking: b, from: from };
   }
 
   window.Store = {
@@ -499,6 +632,8 @@
     setBookingStatus: setBookingStatus, startSession: startSession, completeSession: completeSession, saveNoteDraft: saveNoteDraft,
     addSupervisorNote: addSupervisorNote, therapistPatients: therapistPatients, isAssigned: isAssigned,
     verifyOtp: verifyOtp, loginTherapist: loginTherapist, resetTherapistOtp: resetTherapistOtp, setInsurance: setInsurance, setTherapistStatus: setTherapistStatus, addTherapist: addTherapist,
+    insurers: INSURERS, maxAttempts: MAX_ATTEMPTS, categoryOf: categoryOf,
+    addInsuranceRequest: addInsuranceRequest, rejectInsurance: rejectInsurance, approveInsurance: approveInsurance, reassignBooking: reassignBooking,
     save: save, reset: reset, reload: reload
   };
 })();

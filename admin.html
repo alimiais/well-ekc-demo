@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=4">
+<link rel="stylesheet" href="css/well-theme.css?v=5">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -37,6 +37,12 @@
 .ther-sel button.active{background:var(--purple);border-color:var(--purple);color:#fff}
 .item.clickable{cursor:pointer}
 .login-note{background:var(--ivory);border-radius:16px;padding:10px 14px;font-size:13px;margin-top:12px}
+.audit-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.audit-filter button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font-weight:600}
+.audit-filter button.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.th-opt{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;text-align:start;margin-bottom:6px}
+.th-opt.active{border-color:var(--purple);background:var(--lav)}
+.th-opt:disabled{opacity:.5;cursor:not-allowed}
 
 </style>
 </head>
@@ -63,6 +69,13 @@
   </div>
 </div>
 
+<div class="overlay hidden" id="insOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h2 data-i18n="approve_title"></h2><button class="icon-btn" id="closeIns" aria-label="close">&times;</button></div>
+    <div id="insBody"></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="bkOverlay">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head"><h2 data-i18n="booking_details"></h2><button class="icon-btn" id="closeBk" aria-label="close">&times;</button></div>
@@ -71,8 +84,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=4"></script>
-<script src="js/store.js?v=4"></script>
+<script src="js/i18n.js?v=5"></script>
+<script src="js/store.js?v=5"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -137,15 +150,87 @@
       '<p class="small muted">'+esc(t("pick_head_day"))+'</p>'+dayPillsHtml(headDate)+
       '<p class="small"><b>'+esc(I18N.fmtDate(headDate))+'</b> · '+esc(t("booked"))+': '+Store.headSlotState(headDate).filter(function(s){return !s.free;}).length+' / 12</p>'+head+'</div>';
   }
+  var insForm = { name:"", pg:"", mobile:"", district:"olaya", insurer:"bupa", policy:"", pkg:"ins_6" };
   function renderInsurance(){
+    Store.reload();
     var list=Store.data.insurance;
+    var f=insForm;
+    var form='<div class="card lav"><div class="card-head"><h2>'+esc(t("r4_ins_form_title"))+'</h2><span class="badge ins">'+esc(t("r4_ins_track_only"))+'</span></div>'+
+      '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_name"))+'</span><input type="text" id="ifName" value="'+esc(f.name)+'" data-i18n-ph="ph_name"></label>'+
+      '<label class="field"><span>'+esc(t("patient_gender"))+'</span><select id="ifG"><option value="">—</option><option value="M"'+(f.pg==="M"?" selected":"")+'>'+esc(t("pg_male"))+'</option><option value="F"'+(f.pg==="F"?" selected":"")+'>'+esc(t("pg_female"))+'</option></select></label></div>'+
+      '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_mobile"))+'</span><input type="tel" id="ifMob" dir="ltr" inputmode="numeric" maxlength="13" value="'+esc(f.mobile)+'" data-i18n-ph="ph_mobile"></label>'+
+      '<label class="field"><span>'+esc(t("lbl_district"))+'</span><select id="ifD">'+Store.districts.map(function(d){ return '<option value="'+d+'"'+(f.district===d?" selected":"")+'>'+esc(t("d_"+d))+'</option>'; }).join("")+'</select></label></div>'+
+      '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_insurer"))+'</span><select id="ifIns">'+Object.keys(Store.insurers).map(function(k){ return '<option value="'+k+'"'+(f.insurer===k?" selected":"")+'>'+esc(t("r4_insurer_"+k))+'</option>'; }).join("")+'</select></label>'+
+      '<label class="field"><span>'+esc(t("lbl_policy"))+'</span><input type="text" id="ifPol" dir="ltr" value="'+esc(f.policy)+'" placeholder="POL-000000"></label></div>'+
+      '<label class="field"><span>'+esc(t("lbl_ins_pkg"))+'</span><select id="ifPkg">'+Store.insurancePackages.map(function(pk){ return '<option value="'+pk.id+'"'+(f.pkg===pk.id?" selected":"")+'>'+esc(t(pk.nameKey))+'</option>'; }).join("")+'</select></label>'+
+      '<p class="small muted">'+esc(t("r4_ins_pending_note"))+'</p>'+
+      '<div class="error hidden" id="ifErr"></div><button class="btn" id="ifSubmit">'+esc(t("submit_ins"))+'</button></div>';
     return '<div class="card ivory"><b>'+esc(t("ins_track_note"))+'</b><br><span class="small muted">'+esc(t("ins_price_note"))+'</span></div>'+
+      form+
       '<div class="card"><h2>'+esc(t("ins_requests"))+'</h2><div class="list">'+(list.length?list.map(function(r){
         var c={pending:"warn",approved:"ok",rejected:"danger"}[r.status];
-        return '<div class="item"><div class="grow"><b>'+esc(L(r.name))+'</b> <span class="small muted">'+esc(r.id)+'</span><div class="meta-row"><span class="badge ins">'+esc(L(r.insurer))+'</span><span class="badge">'+esc(t("policy"))+': '+esc(r.policy)+'</span><span class="badge">'+esc(t(Store.pkgOf(r.pkg).nameKey))+'</span><span class="badge '+c+'">'+esc(t("ins_"+r.status))+'</span></div></div>'+
-          (r.status==="pending"?'<div class="btn-row"><button class="btn sm" data-ins="'+r.id+'" data-act="approved">'+esc(t("approve_schedule"))+'</button><button class="btn sm danger" data-ins="'+r.id+'" data-act="rejected">'+esc(t("reject"))+'</button></div>':'')+'</div>';
+        var bk=r.bookingId?Store.booking(r.bookingId):null;
+        return '<div class="item"><div class="grow"><b>'+esc(L(r.name))+'</b> <span class="small muted">'+esc(r.id)+'</span><div class="meta-row">'+
+          (r.patientGender?'<span class="badge">'+esc(t(r.patientGender==="F"?"female":"male"))+'</span>':'<span class="badge warn">'+esc(t("r4_ins_gender_missing"))+'</span>')+
+          '<span class="badge ins">'+esc(L(r.insurer))+'</span><span class="badge">'+esc(t("policy"))+': '+esc(r.policy)+'</span><span class="badge">'+esc(t(Store.pkgOf(r.pkg).nameKey))+'</span>'+
+          (r.district?'<span class="badge">'+esc(t("d_"+r.district))+'</span>':'')+'<span class="badge">'+esc(t("lbl_mobile"))+': <bdi dir="ltr">'+esc(r.mobile)+'</bdi></span>'+
+          '<span class="badge '+c+'">'+esc(t("ins_"+r.status))+'</span>'+
+          (bk?'<span class="badge ok">'+esc(t("r4_scheduled_bk"))+': '+esc(I18N.fmtDate(bk.date))+' — '+esc(bk.time)+' · '+esc(therName(bk.therapistId))+'</span>':'')+'</div></div>'+
+          (r.status==="pending"?'<div class="btn-row"><button class="btn sm" data-insok="'+r.id+'">'+esc(t("approve_schedule"))+'</button><button class="btn sm danger" data-insno="'+r.id+'">'+esc(t("reject"))+'</button></div>':'')+'</div>';
       }).join(""):'<div class="empty">'+esc(t("ins_none"))+'</div>')+'</div></div>';
   }
+
+  /* ---------- approve & schedule modal ---------- */
+  var insApprove=null; // {id, pg, tid, date, time}
+  function insReq(id){ return Store.data.insurance.filter(function(r){ return r.id===id; })[0]; }
+  function openInsApprove(id){
+    var r=insReq(id); if(!r) return;
+    insApprove={id:id, pg:Store.normPG(r.patientGender), tid:null, date:schedDate>=Store.today()?schedDate:Store.today(), time:null};
+    renderInsApprove(); $("insOverlay").classList.remove("hidden");
+  }
+  function closeInsApprove(){ insApprove=null; $("insOverlay").classList.add("hidden"); }
+  function renderInsApprove(){
+    if(!insApprove) return;
+    Store.reload();
+    var r=insReq(insApprove.id); if(!r || r.status!=="pending"){ closeInsApprove(); return; }
+    var h='<div class="card"><b>'+esc(L(r.name))+'</b> <span class="small muted">'+esc(r.id)+'</span><div class="meta-row"><span class="badge ins">'+esc(L(r.insurer))+'</span><span class="badge">'+esc(t(Store.pkgOf(r.pkg).nameKey))+'</span>'+(insApprove.pg?'<span class="badge">'+esc(t(insApprove.pg==="F"?"female":"male"))+'</span>':'')+'</div></div>';
+    if(!insApprove.pg){
+      h+='<div class="card lav"><p>'+esc(t("r4_ins_gender_missing"))+'</p><div class="btn-row"><button class="btn sm" data-setg="M">'+esc(t("pg_male"))+'</button><button class="btn sm" data-setg="F">'+esc(t("pg_female"))+'</button></div></div>';
+    } else {
+      var g=Store.genderOf(insApprove.pg);
+      var ths=Store.data.therapists.filter(function(th){ return th.gender===g && th.status==="active"; });
+      if(insApprove.tid && !ths.filter(function(x){ return x.id===insApprove.tid; }).length) insApprove.tid=null;
+      if(!insApprove.tid && ths.length) insApprove.tid=ths[0].id;
+      h+='<div class="small muted">'+esc(t("r4_pick_th_gender"))+'</div>'+
+        (ths.length?'<div class="ther-sel">'+ths.map(function(th){ return '<button type="button" data-it="'+th.id+'" class="'+(th.id===insApprove.tid?"active":"")+'">'+esc(L(th.name))+' ('+esc(th.id)+')</button>'; }).join("")+'</div>':'<div class="empty">'+esc(t("r4_no_match_th"))+'</div>')+
+        '<label class="field" style="max-width:240px"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="insDate" value="'+insApprove.date+'" min="'+Store.today()+'"></label>';
+      if(insApprove.tid){
+        var st=Store.therapistSlotState(insApprove.tid, insApprove.date);
+        if(insApprove.time && !st.filter(function(x){ return x.time===insApprove.time && x.free; }).length) insApprove.time=null;
+        h+='<p class="small muted">'+esc(I18N.fmtDate(insApprove.date))+' · '+esc(t("slots_home_hint"))+'</p><div class="slots">'+st.map(function(x){
+          if(x.free) return '<button type="button" class="slot'+(insApprove.time===x.time?" selected":"")+'" data-is="'+x.time+'">'+x.time+'<small>'+esc(t("lg_available"))+'</small></button>';
+          var ins=x.channel==="insurance";
+          return '<button type="button" class="slot booked '+(ins?"bk-ins":"bk-cash")+'" disabled>'+x.time+'<small>'+esc(t(ins?"booked_ins":"booked_cash"))+'</small></button>';
+        }).join("")+'</div>';
+      }
+    }
+    h+='<div class="error hidden" id="insErr"></div><div class="btn-row" style="margin-top:10px"><button class="btn" id="insConfirm"'+(insApprove.time&&insApprove.tid?"":" disabled")+'>'+esc(t("r4_confirm_approve"))+'</button><button class="btn ghost" id="insCancel">'+esc(t("close"))+'</button></div>';
+    $("insBody").innerHTML=h;
+    document.querySelectorAll("#insBody [data-setg]").forEach(function(x){ x.onclick=function(){ r.patientGender=x.dataset.setg; Store.save(); insApprove.pg=x.dataset.setg; renderInsApprove(); }; });
+    document.querySelectorAll("#insBody [data-it]").forEach(function(x){ x.onclick=function(){ insApprove.tid=x.dataset.it; insApprove.time=null; renderInsApprove(); }; });
+    var d=$("insDate"); if(d) d.onchange=function(){ var v=this.value||Store.today(); if(v<Store.today()) v=Store.today(); insApprove.date=v; insApprove.time=null; renderInsApprove(); };
+    document.querySelectorAll("#insBody [data-is]").forEach(function(x){ x.onclick=function(){ insApprove.time=x.dataset.is; renderInsApprove(); }; });
+    $("insCancel").onclick=closeInsApprove;
+    $("insConfirm").onclick=function(){
+      var res=Store.approveInsurance(insApprove.id,{therapistId:insApprove.tid,date:insApprove.date,time:insApprove.time});
+      if(!res.ok){ insApprove.time=null; renderInsApprove(); var e=$("insErr"); if(e){ e.textContent=t(res.error==="gender_mismatch"?"err_gender_mismatch":res.error==="therapist"?"err_th_unavailable":res.error==="gender"?"r4_ins_gender_missing":"err_taken"); e.classList.remove("hidden"); } return; }
+      schedDate=res.booking.date;
+      closeInsApprove(); I18N.toast(t("ins_approved_msg")); render();
+    };
+  }
+  $("closeIns").onclick=closeInsApprove;
+  $("insOverlay").onclick=function(e){ if(e.target===$("insOverlay")) closeInsApprove(); };
+
   function renderPatients(){
     return '<div class="card"><h2>'+esc(t("all_patients"))+'</h2><div class="list">'+Store.data.patients.map(function(p){
       var notes=Store.data.bookings.filter(function(b){ return b.patientId===p.id && b.note; }).length;
@@ -157,50 +242,105 @@
     }).join("")+'</div></div>';
   }
   function renderTherapists(){
+    Store.reload();
     return '<div class="card"><div class="card-head"><h2>'+esc(t("therapists_list"))+'</h2><button class="btn sm" id="addTh">+ '+esc(t("add_therapist"))+'</button></div>'+
       '<div id="addForm" class="hidden card lav"><div class="grid-2"><label class="field"><span>'+esc(t("lbl_name_ar"))+'</span><input type="text" id="nAr"></label><label class="field"><span>'+esc(t("lbl_name_en"))+'</span><input type="text" id="nEn" dir="ltr"></label></div>'+
-      '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_gender_th"))+'</span><select id="nG"><option value="m">'+esc(t("male"))+'</option><option value="f">'+esc(t("female"))+'</option></select></label><label class="field"><span>'+esc(t("lbl_specialty"))+'</span><input type="text" id="nSp"></label></div>'+
+      '<div class="grid-2"><label class="field"><span>'+esc(t("r4_lbl_email_th"))+'</span><input type="email" id="nEm" dir="ltr" placeholder="name@ekc-demo.example"></label><label class="field"><span>'+esc(t("lbl_gender_th"))+'</span><select id="nG"><option value="m">'+esc(t("pg_male"))+' (PTM)</option><option value="f">'+esc(t("pg_female"))+' (PTF)</option></select></label></div>'+
+      '<label class="field"><span>'+esc(t("lbl_specialty"))+'</span><input type="text" id="nSp"></label>'+
       '<div class="error hidden" id="addErr"></div><button class="btn sm" id="saveTh">'+esc(t("btn_add"))+'</button></div>'+
       '<div class="list">'+Store.data.therapists.map(function(th){
-        return '<div class="item"><div class="avatar '+(th.gender==="f"?"f":"")+'">'+esc(th.id.slice(-1))+'</div><div class="grow"><b>'+esc(L(th.name))+'</b> <span class="small muted">'+esc(th.id)+'</span><div class="meta-row"><span class="badge">'+esc(t(th.gender==="f"?"female":"male"))+'</span><span class="badge '+(th.status==="active"?"ok":"warn")+'">'+esc(t("th_"+th.status))+'</span><span class="badge">'+esc(t("otp_state"))+': '+esc(t(th.otpVerified?"otp_activated":"otp_not"))+'</span></div></div>'+
-          '<div class="btn-row">'+(th.otpVerified?'<button class="btn sm ghost" data-otp="'+th.id+'">'+esc(t("reset_otp"))+'</button>':'')+'<button class="btn sm '+(th.status==="active"?"danger":"success")+'" data-th="'+th.id+'">'+(th.status==="active"?esc(t("suspend")):esc(t("reactivate")))+'</button></div></div>';
+        var st=th.status;
+        var btns='';
+        if(st==="active") btns+='<button class="btn sm danger" data-th="'+th.id+'" data-st="suspended">'+esc(t("suspend"))+'</button><button class="btn sm ghost" data-th="'+th.id+'" data-st="locked">'+esc(t("r4_lock"))+'</button>';
+        if(st==="suspended") btns+='<button class="btn sm success" data-th="'+th.id+'" data-st="active">'+esc(t("reactivate"))+'</button>';
+        if(st==="locked") btns+='<button class="btn sm success" data-th="'+th.id+'" data-st="active">'+esc(t("unlock"))+'</button>';
+        if(th.otpVerified) btns='<button class="btn sm ghost" data-otp="'+th.id+'">'+esc(t("reset_otp"))+'</button>'+btns;
+        return '<div class="item"><div class="avatar '+(th.gender==="f"?"f":"")+'">'+esc(th.gender==="f"?"F":"M")+'</div><div class="grow"><b>'+esc(L(th.name))+'</b> <span class="small muted">'+esc(th.id)+'</span><div class="meta-row"><span class="badge">'+esc(t(th.gender==="f"?"female":"male"))+'</span>'+
+          '<span class="badge"><bdi dir="ltr">'+esc(th.email)+'</bdi></span>'+(L(th.specialty)?'<span class="badge">'+esc(L(th.specialty))+'</span>':'')+
+          '<span class="badge '+(st==="active"?"ok":st==="locked"?"danger":"warn")+'">'+esc(t("th_"+st))+'</span><span class="badge">'+esc(t("otp_state"))+': '+esc(t(th.otpVerified?"otp_activated":"otp_not"))+'</span>'+
+          (th.failedAttempts?'<span class="badge warn">'+esc(t("r4_failed_n",{n:th.failedAttempts}))+'</span>':'')+'</div></div>'+
+          '<div class="btn-row">'+btns+'</div></div>';
       }).join("")+'</div></div>';
   }
   function actorLabel(a){ if(a==="admin") return t("actor_admin"); if(a==="customer") return t("actor_customer"); if(a==="system") return t("actor_system"); return therName(a); }
+  var auditCat="all";
   function renderAudit(){
-    return '<div class="card"><h2>'+esc(t("audit_log"))+'</h2><ul class="timeline">'+Store.data.audit.map(function(a){
-      return '<li><div class="when">'+esc(I18N.fmtDateTime(a.ts))+' · '+esc(actorLabel(a.actor))+'</div>'+esc(t(a.action))+(a.ref?' <span class="badge">'+esc(a.ref)+'</span>':'')+'</li>'; }).join("")+'</ul></div>';
+    Store.reload();
+    var cats=[["all","r4_audit_all"],["bookings","r4_audit_bookings"],["insurance","r4_audit_insurance"],["sessions","r4_audit_sessions"],["therapists","r4_audit_therapists"]];
+    var list=Store.data.audit.filter(function(a){ return auditCat==="all" || (a.category||Store.categoryOf(a.action))===auditCat; });
+    return '<div class="card"><h2>'+esc(t("audit_log"))+'</h2><div class="audit-filter">'+cats.map(function(c){ return '<button type="button" data-acat="'+c[0]+'" class="'+(auditCat===c[0]?"active":"")+'">'+esc(t(c[1]))+'</button>'; }).join("")+'</div>'+
+      (list.length?'<ul class="timeline">'+list.map(function(a){
+      return '<li><div class="when">'+esc(I18N.fmtDateTime(a.ts))+' · '+esc(actorLabel(a.actor))+'</div>'+esc(t(a.action))+(a.ref?' <span class="badge">'+esc(a.ref)+'</span>':'')+'</li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("r4_audit_none"))+'</div>')+'</div>';
   }
   function bind(){
     var sd=$("schedDate"); if(sd) sd.onchange=function(){ schedDate=this.value||Store.today(); render(); };
     document.querySelectorAll("[data-hday]").forEach(function(b){ b.onclick=function(){ headDate=b.dataset.hday; render(); }; });
-    document.querySelectorAll("[data-bk]").forEach(function(el){ el.style.cursor="pointer"; el.onclick=function(){ showBk(el.dataset.bk); }; });
-    document.querySelectorAll("[data-ins]").forEach(function(el){ el.onclick=function(){ Store.setInsurance(el.dataset.ins, el.dataset.act); if(el.dataset.act==="approved") I18N.toast(t("ins_approved_msg")); render(); }; });
-    document.querySelectorAll("[data-th]").forEach(function(el){ el.onclick=function(){ var th=Store.therapist(el.dataset.th); Store.setTherapistStatus(th.id, th.status==="active"?"suspended":"active"); render(); }; });
+    document.querySelectorAll("[data-bk]").forEach(function(el){ el.style.cursor="pointer"; el.onclick=function(){ reTarget=null; showBk(el.dataset.bk); }; });
+    document.querySelectorAll("[data-insok]").forEach(function(el){ el.onclick=function(){ openInsApprove(el.dataset.insok); }; });
+    document.querySelectorAll("[data-insno]").forEach(function(el){ el.onclick=function(){ Store.rejectInsurance(el.dataset.insno); I18N.toast(t("r4_ins_rejected_msg")); render(); }; });
+    document.querySelectorAll("[data-th]").forEach(function(el){ el.onclick=function(){ Store.setTherapistStatus(el.dataset.th, el.dataset.st); render(); }; });
+    document.querySelectorAll("[data-acat]").forEach(function(el){ el.onclick=function(){ auditCat=el.dataset.acat; render(); }; });
+    var ifs=$("ifSubmit"); if(ifs) ifs.onclick=function(){
+      insForm={name:$("ifName").value, pg:$("ifG").value, mobile:$("ifMob").value, district:$("ifD").value, insurer:$("ifIns").value, policy:$("ifPol").value, pkg:$("ifPkg").value};
+      var e=$("ifErr");
+      var res=Store.addInsuranceRequest({name:insForm.name, patientGender:insForm.pg, mobile:insForm.mobile, district:insForm.district, insurer:insForm.insurer, policy:insForm.policy, pkg:insForm.pkg});
+      if(!res.ok){ e.textContent=t(res.error==="gender"?"r4_err_ins_gender":"r4_err_ins_form"); e.classList.remove("hidden"); return; }
+      insForm={name:"", pg:"", mobile:"", district:"olaya", insurer:"bupa", policy:"", pkg:"ins_6"};
+      I18N.toast(t("ins_created")); render();
+    };
     document.querySelectorAll("[data-pt]").forEach(function(el){ el.onclick=function(ev){ ev.stopPropagation(); openPt(el.dataset.pt,false); }; });
     document.querySelectorAll("[data-ptbook]").forEach(function(el){ el.onclick=function(ev){ ev.stopPropagation(); openPt(el.dataset.ptbook,true); }; });
     document.querySelectorAll("[data-otp]").forEach(function(el){ el.onclick=function(){ Store.resetTherapistOtp(el.dataset.otp); render(); }; });
     var add=$("addTh"); if(add) add.onclick=function(){ $("addForm").classList.toggle("hidden"); };
     var sv=$("saveTh"); if(sv) sv.onclick=function(){
       var ar=$("nAr").value.trim(), en=$("nEn").value.trim();
-      if(!ar||!en){ var e=$("addErr"); e.textContent=t("err_th_form"); e.classList.remove("hidden"); return; }
-      Store.addTherapist({nameAr:ar,nameEn:en,gender:$("nG").value,specialty:$("nSp").value.trim()}); I18N.toast(t("added_msg")); render();
+      var em=$("nEm").value.trim(), e=$("addErr");
+      if(!ar||!en||(em && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))){ e.textContent=t("err_th_form"); e.classList.remove("hidden"); return; }
+      var res=Store.addTherapist({nameAr:ar,nameEn:en,email:em,gender:$("nG").value,specialty:$("nSp").value.trim()});
+      if(!res.ok){ e.textContent=t(res.error==="email"?"err_email_exists":"err_th_form"); e.classList.remove("hidden"); return; }
+      I18N.toast(t("added_msg")); render();
+    };
+  }
+  var reTarget=null;
+  function reassignHtml(b,p){
+    if(b.mode!=="home" || b.status!=="scheduled") return "";
+    var g=Store.genderOf(Store.normPG(b.patientGender)||p.patientGender||p.genderPref);
+    var ths=Store.data.therapists.filter(function(th){ return th.gender===g && th.status==="active" && th.id!==b.therapistId; });
+    if(reTarget && !ths.filter(function(x){ return x.id===reTarget; }).length) reTarget=null;
+    var h='<div class="book-next"><b>'+esc(t("r4_reassign_title"))+'</b><p class="small muted">'+esc(t("r4_reassign_hint"))+'</p>'+
+      '<div class="small">'+esc(t("r4_current_th"))+': <b>'+esc(therName(b.therapistId))+'</b></div>';
+    if(!ths.length) return h+'<div class="empty">'+esc(t("r4_no_other_th"))+'</div></div>';
+    h+=ths.map(function(th){
+      var busy=Store.slotBooking(th.id,b.date,b.time);
+      return '<button type="button" class="th-opt'+(reTarget===th.id?" active":"")+'" data-rt="'+th.id+'"'+(busy?" disabled":"")+'><span>'+esc(L(th.name))+' ('+esc(th.id)+')</span><span class="badge '+(busy?"":"ok")+'">'+esc(t(busy?"r4_slot_taken_th":"lg_available"))+'</span></button>';
+    }).join("");
+    return h+'<div class="error hidden" id="reErr"></div><button class="btn sm" id="reGo"'+(reTarget?"":" disabled")+'>'+esc(t("r4_reassign_btn"))+'</button></div>';
+  }
+  function bindReassign(b){
+    document.querySelectorAll("#bkBody [data-rt]").forEach(function(x){ x.onclick=function(){ reTarget=x.dataset.rt; showBk(b.id); }; });
+    var go=$("reGo"); if(go) go.onclick=function(){
+      var r=Store.reassignBooking(b.id, reTarget);
+      if(!r.ok){ reTarget=null; showBk(b.id); var e=$("reErr"); if(e){ e.textContent=t(r.error==="taken"?"err_taken":r.error==="gender_mismatch"?"err_gender_mismatch":"err_th_unavailable"); e.classList.remove("hidden"); } return; }
+      reTarget=null; I18N.toast(t("r4_reassign_ok")); render(); showBk(b.id);
     };
   }
   function showBk(id){
+
     var b=Store.booking(id), p=Store.patient(b.patientId);
     $("bkBody").innerHTML='<div class="card"><dl class="kv"><dt>'+esc(t("booking_id"))+'</dt><dd>'+esc(b.id)+'</dd><dt>'+esc(t("lbl_name"))+'</dt><dd>'+esc(L(p.name))+'</dd><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd>'+
       '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd><dt>'+esc(t("package_balance"))+'</dt><dd>'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</dd></dl><div style="margin-top:8px">'+statusBadge(b.status)+'</div>'+
       (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.intervention||b.note.text))+(b.note.recommendation&&L(b.note.recommendation)?'<br><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(b.note.recommendation)):'')+'</div>':'')+
+      reassignHtml(b,p)+
       '<div class="btn-row" style="margin-top:10px"><button class="btn sm secondary" id="bkToFile">'+esc(t("open_clinical_file"))+'</button>'+(p.track!=="online"&&Store.balance(p.id).bookable>0?'<button class="btn sm" id="bkToBook">'+esc(t("book_from_balance"))+'</button>':'')+'</div></div>';
+    bindReassign(b);
     $("bkToFile").onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,false); };
     var btb=$("bkToBook"); if(btb) btb.onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,true); };
     $("bkOverlay").classList.remove("hidden");
   }
   $("closeBk").onclick=function(){ $("bkOverlay").classList.add("hidden"); };
   $("bkOverlay").onclick=function(e){ if(e.target===$("bkOverlay")) $("bkOverlay").classList.add("hidden"); };
-  $("resetBtn").onclick=function(){ if(confirm(t("reset_confirm"))){ Store.reset(); I18N.toast(t("reset_done")); render(); } };
+  $("resetBtn").onclick=function(){ if(confirm(t("reset_confirm"))){ Store.reset(); tab="schedule"; auditCat="all"; schedDate=Store.today(); closeInsApprove(); $("bkOverlay").classList.add("hidden"); closePt(); I18N.toast(t("reset_done")); render(); } };
 
   /* ---------- clinical file (Round 3) ---------- */
   var ptOpen=null, abook=null; // abook: {tid, date, time}
