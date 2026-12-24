@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=3">
+<link rel="stylesheet" href="css/well-theme.css?v=4">
 <style>
 body.cust{background:var(--ivory)}
 body.cust .hero{background:linear-gradient(135deg,#3b1fa8 0%,#5b2fd6 50%,var(--purple) 100%);border-radius:28px;padding:28px 22px}
@@ -198,8 +198,8 @@ body.cust .demo-banner{background:#fff}
 
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
+<script src="js/i18n.js?v=4"></script>
+<script src="js/store.js?v=4"></script>
 <script>
 (function(){
   var t = I18N.t, L = I18N.L, esc = I18N.esc;
@@ -475,6 +475,7 @@ body.cust .demo-banner{background:#fff}
       '<div class="balance-box"><div><div class="small" style="opacity:.85">'+esc(t("package_balance"))+' — '+esc(pkgLabel(p.pkg))+'</div><div class="big">'+bal.remaining+' <span style="font-size:15px;font-weight:500">'+esc(t("of_total",{n:bal.total}))+'</span></div>'+
         '<div class="small" style="opacity:.85">'+esc(t("remaining"))+(bal.reserved?' · '+esc(t("reserved_n",{n:bal.reserved})):'')+'</div></div>'+
         '<span class="badge '+(p.channel==="insurance"?"ins":"cash")+'" style="background:#fff">'+esc(t("ch_"+p.channel))+'</span></div>'+
+      (isOnlineClient?'':'<div class="summary" style="margin-top:8px"><div><span class="muted">'+esc(t("assigned_therapist"))+'</span><b>'+esc(t(Store.genderOf(p.patientGender||p.genderPref)==="f"?"gender_f":"gender_m"))+'</b></div></div>')+
       '<div class="summary" style="margin-top:12px"><div><span class="muted">'+esc(t("saved_prefs"))+'</span><b>'+(p.genderPref?esc(t("gender_"+p.genderPref))+(p.district?' · ':'')  :'')+(p.district?esc(t("d_"+p.district)):(p.genderPref?'':esc(t("mode_online"))))+'</b></div>'+
         '<div><span class="muted">'+esc(t("pdpl_recorded"))+'</span><b>'+esc(fmtTs(p.pdplConsentAt))+'</b></div></div>'+
       '<div class="bal-grid"><div><b class="small">'+esc(t("upcoming_visits"))+'</b>'+(upcoming.length?upcoming.map(visitHtml).join(""):'<div class="small muted" style="margin-top:6px">'+esc(t("no_upcoming"))+'</div>')+'</div>'+

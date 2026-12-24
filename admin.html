@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=3">
+<link rel="stylesheet" href="css/well-theme.css?v=4">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -29,6 +29,13 @@
 .day-pills button small{display:block;font-size:12px;color:var(--muted)}
 .day-pills button.active{background:var(--purple);border-color:var(--purple)}
 .day-pills button.active b,.day-pills button.active small{color:#fff}
+.day-pills button.dis{opacity:.45}
+.sup-note{background:#fff6fb;border:1px solid #f4c6df;border-radius:14px;padding:10px 12px;margin-top:8px}
+.book-next{background:var(--lav);border-radius:18px;padding:14px;margin-top:10px}
+.ther-sel{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.ther-sel button{border:1px solid var(--line);background:#fff;border-radius:14px;padding:8px 12px;cursor:pointer;font-weight:600}
+.ther-sel button.active{background:var(--purple);border-color:var(--purple);color:#fff}
+.item.clickable{cursor:pointer}
 .login-note{background:var(--ivory);border-radius:16px;padding:10px 14px;font-size:13px;margin-top:12px}
 
 </style>
@@ -49,6 +56,13 @@
 
 <div class="btn-row" style="margin-top:8px"><button class="btn ghost sm" id="resetBtn" data-i18n="reset_demo"></button></div>
 
+<div class="overlay hidden" id="ptOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head"><h2 data-i18n="clinical_file"></h2><button class="icon-btn" id="closePt" aria-label="close">&times;</button></div>
+    <div id="ptBody"></div>
+  </div>
+</div>
+
 <div class="overlay hidden" id="bkOverlay">
   <div class="modal" role="dialog" aria-modal="true">
     <div class="modal-head"><h2 data-i18n="booking_details"></h2><button class="icon-btn" id="closeBk" aria-label="close">&times;</button></div>
@@ -57,8 +71,8 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=3"></script>
-<script src="js/store.js?v=3"></script>
+<script src="js/i18n.js?v=4"></script>
+<script src="js/store.js?v=4"></script>
 <script>
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
@@ -107,7 +121,13 @@
                  : '<div class="slot" style="cursor:default" aria-disabled="true">'+s.time+'<small>'+esc(t("lg_available"))+'</small></div>';
       }).join("")+'</div>';
     var pend = Store.data.insurance.filter(function(r){ return r.status==="pending"; }).length;
-    return '<div class="card"><div class="card-head"><h2>'+esc(t("master_schedule"))+'</h2><label class="field" style="margin:0"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="schedDate" value="'+schedDate+'"></label></div>'+
+    var balPatients=Store.data.patients.filter(function(p){ return p.track!=="online"; });
+    var balCard='<div class="card"><div class="card-head"><h2>'+esc(t("book_from_balance"))+'</h2></div><div class="list">'+balPatients.map(function(p){
+      var bl=Store.balance(p.id);
+      return '<div class="item"><div class="grow"><b>'+esc(L(p.name))+'</b> <span class="small muted">'+esc(p.id)+'</span><div class="meta-row"><span class="badge">'+esc(t(Store.genderOf(p.patientGender||p.genderPref)==="f"?"female":"male"))+'</span>'+chBadge(p.channel)+'<span class="badge '+(bl.bookable>0?"ok":"")+'">'+esc(t("remaining"))+': '+bl.remaining+' '+esc(t("of_total",{n:bl.total}))+'</span>'+(bl.reserved?'<span class="badge">'+esc(t("reserved_n",{n:bl.reserved}))+'</span>':'')+'</div></div>'+
+        '<div class="btn-row"><button class="btn sm secondary" data-pt="'+p.id+'">'+esc(t("open_clinical_file"))+'</button>'+(bl.bookable>0?'<button class="btn sm" data-ptbook="'+p.id+'">'+esc(t("book_from_balance"))+'</button>':'')+'</div></div>';
+    }).join("")+'</div></div>';
+    return balCard+'<div class="card"><div class="card-head"><h2>'+esc(t("master_schedule"))+'</h2><label class="field" style="margin:0"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="schedDate" value="'+schedDate+'"></label></div>'+
       '<div class="small muted" style="margin-bottom:6px">'+esc(I18N.fmtDate(schedDate))+' · '+esc(t("slots_home_hint"))+'</div>'+
       '<div class="legend"><span><i style="background:#f4fbf6"></i>'+esc(t("lg_available"))+'</span><span><i style="background:#ece6ff"></i>'+esc(t("lg_booked_cash"))+'</span><span><i style="background:#e3f6f2"></i>'+esc(t("lg_booked_ins"))+'</span><span class="muted">· '+esc(t("live_sync_hint"))+'</span></div>'+
       (pend?'<div class="small muted" style="margin-bottom:6px"><span class="badge warn">'+esc(t("stats_pending"))+': '+pend+'</span> '+esc(t("ins_created"))+'</div>':'')+
@@ -128,11 +148,12 @@
   }
   function renderPatients(){
     return '<div class="card"><h2>'+esc(t("all_patients"))+'</h2><div class="list">'+Store.data.patients.map(function(p){
-      var bks=Store.data.bookings.filter(function(b){ return b.patientId===p.id; });
-      var notes=bks.filter(function(b){ return b.note; });
-      return '<div class="item" style="align-items:flex-start"><div class="grow"><b>'+esc(L(p.name))+'</b> <span class="small muted">'+esc(p.id)+'</span><div class="meta-row">'+chBadge(p.channel)+'<span class="badge">'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</span>'+
-        '<span class="badge">'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</span>'+(p.pdplConsentAt?'<span class="badge ok">'+esc(t("pdpl_recorded"))+': '+esc(I18N.fmtDateTime(p.pdplConsentAt))+'</span>':'')+(p.district?'<span class="badge">'+esc(t("d_"+p.district))+'</span>':'')+'</div>'+
-        '<div style="margin-top:8px"><span class="small muted">'+esc(t("prev_notes"))+'</span>'+(notes.length?'<ul class="timeline" style="margin-top:4px">'+notes.map(function(b){ return '<li class="note"><div class="when">'+esc(I18N.fmtDate(b.date))+' · '+esc(therName(b.therapistId))+'</div><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.text))+'</li>'; }).join("")+'</ul>':'<div class="small muted">'+esc(t("no_notes"))+'</div>')+'</div></div></div>';
+      var notes=Store.data.bookings.filter(function(b){ return b.patientId===p.id && b.note; }).length;
+      var bl=Store.balance(p.id);
+      return '<div class="item clickable" data-pt="'+p.id+'" style="align-items:flex-start"><div class="grow"><b>'+esc(L(p.name))+'</b> <span class="small muted">'+esc(p.id)+'</span><div class="meta-row">'+chBadge(p.channel)+'<span class="badge">'+esc(t(Store.genderOf(p.patientGender||p.genderPref)==="f"?"female":"male"))+'</span><span class="badge">'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</span>'+
+        '<span class="badge '+(bl.remaining>0?"ok":"")+'">'+esc(t("remaining"))+': '+bl.remaining+' '+esc(t("of_total",{n:bl.total}))+'</span>'+(p.pdplConsentAt?'<span class="badge ok">'+esc(t("pdpl_recorded"))+': '+esc(I18N.fmtDateTime(p.pdplConsentAt))+'</span>':'')+(p.district?'<span class="badge">'+esc(t("d_"+p.district))+'</span>':'')+
+        '<span class="badge">'+esc(t("prev_notes"))+": "+notes+'</span>'+((p.supervisorNotes||[]).length?'<span class="badge">'+esc(t("supervisor_notes"))+": "+p.supervisorNotes.length+'</span>':'')+'</div></div>'+
+        '<button class="btn sm secondary" type="button">'+esc(t("open_clinical_file"))+'</button></div>';
     }).join("")+'</div></div>';
   }
   function renderTherapists(){
@@ -141,8 +162,8 @@
       '<div class="grid-2"><label class="field"><span>'+esc(t("lbl_gender_th"))+'</span><select id="nG"><option value="m">'+esc(t("male"))+'</option><option value="f">'+esc(t("female"))+'</option></select></label><label class="field"><span>'+esc(t("lbl_specialty"))+'</span><input type="text" id="nSp"></label></div>'+
       '<div class="error hidden" id="addErr"></div><button class="btn sm" id="saveTh">'+esc(t("btn_add"))+'</button></div>'+
       '<div class="list">'+Store.data.therapists.map(function(th){
-        return '<div class="item"><div class="avatar '+(th.gender==="f"?"f":"")+'">'+esc(th.id.slice(-1))+'</div><div class="grow"><b>'+esc(L(th.name))+'</b> <span class="small muted">'+esc(th.id)+'</span><div class="meta-row"><span class="badge">'+esc(t(th.gender==="f"?"female":"male"))+'</span><span class="badge '+(th.status==="active"?"ok":"warn")+'">'+esc(t("th_"+th.status))+'</span><span class="badge">'+esc(t("otp_state"))+': '+esc(t(th.otpActivated?"otp_activated":"otp_not"))+'</span></div></div>'+
-          '<button class="btn sm '+(th.status==="active"?"danger":"success")+'" data-th="'+th.id+'">'+(th.status==="active"?esc(t("suspend")):esc(t("reactivate")))+'</button></div>';
+        return '<div class="item"><div class="avatar '+(th.gender==="f"?"f":"")+'">'+esc(th.id.slice(-1))+'</div><div class="grow"><b>'+esc(L(th.name))+'</b> <span class="small muted">'+esc(th.id)+'</span><div class="meta-row"><span class="badge">'+esc(t(th.gender==="f"?"female":"male"))+'</span><span class="badge '+(th.status==="active"?"ok":"warn")+'">'+esc(t("th_"+th.status))+'</span><span class="badge">'+esc(t("otp_state"))+': '+esc(t(th.otpVerified?"otp_activated":"otp_not"))+'</span></div></div>'+
+          '<div class="btn-row">'+(th.otpVerified?'<button class="btn sm ghost" data-otp="'+th.id+'">'+esc(t("reset_otp"))+'</button>':'')+'<button class="btn sm '+(th.status==="active"?"danger":"success")+'" data-th="'+th.id+'">'+(th.status==="active"?esc(t("suspend")):esc(t("reactivate")))+'</button></div></div>';
       }).join("")+'</div></div>';
   }
   function actorLabel(a){ if(a==="admin") return t("actor_admin"); if(a==="customer") return t("actor_customer"); if(a==="system") return t("actor_system"); return therName(a); }
@@ -156,6 +177,9 @@
     document.querySelectorAll("[data-bk]").forEach(function(el){ el.style.cursor="pointer"; el.onclick=function(){ showBk(el.dataset.bk); }; });
     document.querySelectorAll("[data-ins]").forEach(function(el){ el.onclick=function(){ Store.setInsurance(el.dataset.ins, el.dataset.act); if(el.dataset.act==="approved") I18N.toast(t("ins_approved_msg")); render(); }; });
     document.querySelectorAll("[data-th]").forEach(function(el){ el.onclick=function(){ var th=Store.therapist(el.dataset.th); Store.setTherapistStatus(th.id, th.status==="active"?"suspended":"active"); render(); }; });
+    document.querySelectorAll("[data-pt]").forEach(function(el){ el.onclick=function(ev){ ev.stopPropagation(); openPt(el.dataset.pt,false); }; });
+    document.querySelectorAll("[data-ptbook]").forEach(function(el){ el.onclick=function(ev){ ev.stopPropagation(); openPt(el.dataset.ptbook,true); }; });
+    document.querySelectorAll("[data-otp]").forEach(function(el){ el.onclick=function(){ Store.resetTherapistOtp(el.dataset.otp); render(); }; });
     var add=$("addTh"); if(add) add.onclick=function(){ $("addForm").classList.toggle("hidden"); };
     var sv=$("saveTh"); if(sv) sv.onclick=function(){
       var ar=$("nAr").value.trim(), en=$("nEn").value.trim();
@@ -168,22 +192,113 @@
     $("bkBody").innerHTML='<div class="card"><dl class="kv"><dt>'+esc(t("booking_id"))+'</dt><dd>'+esc(b.id)+'</dd><dt>'+esc(t("lbl_name"))+'</dt><dd>'+esc(L(p.name))+'</dd><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd>'+
       '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd><dt>'+esc(t("package_balance"))+'</dt><dd>'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</dd></dl><div style="margin-top:8px">'+statusBadge(b.status)+'</div>'+
-      (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.text))+'</div>':'')+'</div>';
+      (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.intervention||b.note.text))+(b.note.recommendation&&L(b.note.recommendation)?'<br><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(b.note.recommendation)):'')+'</div>':'')+
+      '<div class="btn-row" style="margin-top:10px"><button class="btn sm secondary" id="bkToFile">'+esc(t("open_clinical_file"))+'</button>'+(p.track!=="online"&&Store.balance(p.id).bookable>0?'<button class="btn sm" id="bkToBook">'+esc(t("book_from_balance"))+'</button>':'')+'</div></div>';
+    $("bkToFile").onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,false); };
+    var btb=$("bkToBook"); if(btb) btb.onclick=function(){ $("bkOverlay").classList.add("hidden"); openPt(p.id,true); };
     $("bkOverlay").classList.remove("hidden");
   }
   $("closeBk").onclick=function(){ $("bkOverlay").classList.add("hidden"); };
   $("bkOverlay").onclick=function(e){ if(e.target===$("bkOverlay")) $("bkOverlay").classList.add("hidden"); };
   $("resetBtn").onclick=function(){ if(confirm(t("reset_confirm"))){ Store.reset(); I18N.toast(t("reset_done")); render(); } };
 
+  /* ---------- clinical file (Round 3) ---------- */
+  var ptOpen=null, abook=null; // abook: {tid, date, time}
+  function openPt(pid, booking){
+    ptOpen=pid; abook=null;
+    if(booking) startAdminBook();
+    renderPt(); $("ptOverlay").classList.remove("hidden");
+  }
+  function closePt(){ ptOpen=null; abook=null; $("ptOverlay").classList.add("hidden"); }
+  $("closePt").onclick=closePt;
+  $("ptOverlay").onclick=function(e){ if(e.target===$("ptOverlay")) closePt(); };
+  function matchedTherapists(p){
+    var g=Store.genderOf(p.patientGender||p.genderPref);
+    return Store.data.therapists.filter(function(th){ return th.gender===g && th.status==="active"; });
+  }
+  function startAdminBook(){
+    var p=Store.patient(ptOpen), ths=matchedTherapists(p);
+    abook={tid:ths.length?ths[0].id:null, date:schedDate>=Store.today()?schedDate:Store.today(), time:null};
+  }
+  function noteHtml(x){
+    var n=x.note, iv=n.intervention||n.text, rc=n.recommendation;
+    return '<li class="note"><div class="when">'+esc(n.at?I18N.fmtDateTime(n.at):I18N.fmtDate(x.date)+' — '+esc(x.time))+' · '+esc(therName(x.therapistId))+'</div>'+
+      '<span class="pain">'+esc(t("pain_lbl"))+': '+n.pain+'/10</span><div><b>'+esc(t("intervention_lbl"))+':</b> '+esc(L(iv))+'</div>'+(rc&&L(rc)?'<div><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(rc))+'</div>':'')+'</li>';
+  }
+  function renderPt(){
+    if(!ptOpen) return;
+    Store.reload();
+    var p=Store.patient(ptOpen); if(!p){ closePt(); return; }
+    var bl=Store.balance(p.id), fg=Store.genderOf(p.patientGender||p.genderPref)==="f";
+    var all=Store.patientBookings(p.id);
+    var notes=all.filter(function(b){ return b.note; }).reverse();
+    var h='<div class="card"><div class="card-head"><h3>'+esc(L(p.name))+' <span class="small muted">'+esc(p.id)+'</span></h3>'+chBadge(p.channel)+'</div>'+
+      '<dl class="kv"><dt>'+esc(t("lbl_mobile"))+'</dt><dd dir="ltr">'+esc(p.mobile)+'</dd>'+
+      '<dt>'+esc(t("gender_lbl"))+'</dt><dd>'+(p.patientGender||p.genderPref?esc(t(fg?"female":"male")):'—')+'</dd>'+
+      '<dt>'+esc(t("district"))+'</dt><dd>'+(p.district?esc(t("d_"+p.district)):'—')+'</dd>'+
+      '<dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(p.channel)+'</dd>'+
+      '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+
+      '<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd></dl>'+
+      '<div class="balance-box" style="margin-top:12px"><div>'+esc(t("package_balance"))+'<br><span class="small">'+esc(t("used"))+': '+p.used+' · '+esc(t("total"))+': '+p.total+(bl.reserved?' · '+esc(t("reserved_n",{n:bl.reserved})):'')+'</span></div><div class="big">'+bl.remaining+'</div></div></div>';
+    if(p.track!=="online"){
+      h+='<div class="card"><h3>'+esc(t("book_from_balance"))+'</h3>';
+      if(bl.remaining<=0) h+='<span class="badge warn">'+esc(t("no_balance_left"))+'</span>';
+      else if(bl.bookable<=0) h+='<span class="badge warn">'+esc(t("balance_all_reserved"))+'</span>';
+      else if(!abook) h+='<p class="small muted">'+esc(t("bookable_lbl"))+': '+bl.bookable+'</p><button class="btn" id="abOpen">'+esc(t("book_from_balance"))+'</button>';
+      else {
+        var ths=matchedTherapists(p);
+        if(abook.tid && !ths.filter(function(x){return x.id===abook.tid;}).length) abook.tid=ths.length?ths[0].id:null;
+        h+='<div class="book-next"><div class="small muted">'+esc(t("pick_therapist_lbl"))+' · '+esc(t(fg?"female":"male"))+'</div>'+
+          (ths.length?'<div class="ther-sel">'+ths.map(function(th){ return '<button type="button" data-at="'+th.id+'" class="'+(th.id===abook.tid?"active":"")+'">'+esc(L(th.name))+' ('+esc(th.id)+')</button>'; }).join("")+'</div>':'<div class="empty">'+esc(t("no_therapist"))+'</div>')+
+          '<label class="field" style="max-width:240px"><span class="small">'+esc(t("lbl_date"))+'</span><input type="date" id="abDate" value="'+abook.date+'" min="'+Store.today()+'"></label>';
+        if(abook.tid){
+          var st=Store.therapistSlotState(abook.tid, abook.date);
+          if(abook.time && !st.filter(function(s){return s.time===abook.time && s.free;}).length) abook.time=null;
+          h+='<p class="small muted">'+esc(I18N.fmtDate(abook.date))+' · '+esc(t("slots_home_hint"))+'</p><div class="slots">'+st.map(function(s){
+            if(s.free) return '<button type="button" class="slot'+(abook.time===s.time?" selected":"")+'" data-as="'+s.time+'">'+s.time+'<small>'+esc(t("lg_available"))+'</small></button>';
+            var ins=s.channel==="insurance";
+            return '<button type="button" class="slot booked '+(ins?"bk-ins":"bk-cash")+'" disabled>'+s.time+'<small>'+esc(t(ins?"booked_ins":"booked_cash"))+'</small></button>';
+          }).join("")+'</div>';
+        }
+        h+='<div class="error hidden" id="abErr"></div><div class="btn-row" style="margin-top:10px"><button class="btn" id="abConfirm"'+(abook.time&&abook.tid?"":" disabled")+'>'+esc(t("confirm_next"))+'</button><button class="btn ghost" id="abCancel">'+esc(t("close"))+'</button></div></div>';
+      }
+      h+='</div>';
+    }
+    h+='<div class="card"><h3>'+esc(t("bookings_list"))+'</h3>'+(all.length?'<ul class="timeline">'+all.slice().reverse().map(function(b){ return '<li><div class="when">'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+' · '+esc(therName(b.therapistId))+'</div>'+statusBadge(b.status)+' '+chBadge(b.channel)+' <span class="badge">'+esc(b.id)+'</span></li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("no_appts"))+'</div>')+'</div>';
+    h+='<div class="card"><h3>'+esc(t("all_progress_notes"))+'</h3>'+(notes.length?'<ul class="timeline">'+notes.map(noteHtml).join("")+'</ul>':'<div class="empty">'+esc(t("no_notes"))+'</div>')+'</div>';
+    var sn=p.supervisorNotes||[];
+    h+='<div class="card"><h3>'+esc(t("supervisor_note"))+'</h3>'+(sn.length?sn.slice().reverse().map(function(n){ return '<div class="sup-note"><div class="small muted">'+esc(I18N.fmtDateTime(n.at))+' · '+esc(L(n.by))+'</div>'+esc(L(n.text))+'</div>'; }).join(""):'<div class="small muted">'+esc(t("no_sup_notes"))+'</div>')+
+      '<label class="field" style="margin-top:10px"><textarea id="supText" data-i18n-ph="sup_note_ph"></textarea></label><button class="btn sm" id="supSave">'+esc(t("save_note"))+'</button></div>';
+    var hist=(p.editHistory||[]).slice().reverse();
+    h+='<div class="card"><h3>'+esc(t("edit_history_ts"))+'</h3>'+(hist.length?'<ul class="timeline">'+hist.map(function(e){ return '<li><div class="when">'+esc(I18N.fmtDateTime(e.at))+' · '+esc(I18N.lang==="en"?(e.actorEn||e.actor):(e.actorAr||e.actor))+'</div>'+esc(I18N.lang==="en"?e.actionEn:e.actionAr)+'</li>'; }).join("")+'</ul>':'<div class="empty">'+esc(t("no_history"))+'</div>')+'</div>';
+    $("ptBody").innerHTML=h;
+    I18N.applyDom($("ptBody"));
+    var bo=$("abOpen"); if(bo) bo.onclick=function(){ startAdminBook(); renderPt(); };
+    document.querySelectorAll("#ptBody [data-at]").forEach(function(x){ x.onclick=function(){ abook.tid=x.dataset.at; abook.time=null; renderPt(); }; });
+    var ad=$("abDate"); if(ad) ad.onchange=function(){ var v=this.value||Store.today(); if(v<Store.today()) v=Store.today(); abook.date=v; abook.time=null; renderPt(); };
+    document.querySelectorAll("#ptBody [data-as]").forEach(function(x){ x.onclick=function(){ abook.time=x.dataset.as; renderPt(); }; });
+    var ac=$("abCancel"); if(ac) ac.onclick=function(){ abook=null; renderPt(); };
+    var af=$("abConfirm"); if(af) af.onclick=function(){
+      var r=Store.bookNext({patientId:p.id, mode:"home", date:abook.date, time:abook.time, therapistId:abook.tid, actor:"admin"});
+      if(!r.ok){ abook.time=null; renderPt(); var e=$("abErr"); if(e){ e.textContent=t(r.error==="balance"?"no_balance_left":r.error==="gender_mismatch"?"err_gender_mismatch":r.error==="therapist"?"err_th_unavailable":"err_taken"); e.classList.remove("hidden"); } return; }
+      abook=null; I18N.toast(t("next_session_booked_ok")); render(); renderPt();
+    };
+    $("supSave").onclick=function(){
+      var v=$("supText").value.trim();
+      if(!v){ $("supText").focus(); return; }
+      Store.addSupervisorNote(p.id, v); I18N.toast(t("sup_saved")); render(); renderPt();
+    };
+  }
+
   function render(){
     renderStats(); renderTabs();
     $("tabBody").innerHTML = {schedule:renderSchedule, insurance:renderInsurance, patients:renderPatients, therapists:renderTherapists, audit:renderAudit}[tab]();
     bind(); I18N.applyDom();
   }
-  window.addEventListener("storage", function(ev){ if(ev.key===null || ev.key===Store.KEY){ Store.reload(); render(); } });
+  window.addEventListener("storage", function(ev){ if(ev.key===null || ev.key===Store.KEY){ Store.reload(); render(); renderPt(); } });
   window.addEventListener("pageshow", function(){ Store.reload(); render(); });
   I18N.renderHeader("admin");
-  I18N.onChange(render);
+  I18N.onChange(function(){ render(); renderPt(); });
   render();
 })();
 </script>
