@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=8">
+<link rel="stylesheet" href="css/well-theme.css?v=9">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -85,22 +85,23 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
+<script src="js/i18n.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
 <script>
 
+(function(){
+  var t=I18N.t, L=I18N.L, esc=I18N.esc;
   function locationHtml(p, b){
     var loc = (b && b.location) || (p && p.location) || null;
     if(loc && loc.lat!=null && loc.lng!=null){
       var txt = Number(loc.lat).toFixed(5) + ", " + Number(loc.lng).toFixed(5) + (loc.note ? " · " + loc.note : "");
       var url = "https://maps.google.com/?q=" + encodeURIComponent(loc.lat + "," + loc.lng);
-      return esc(txt) + ' <a href="' + url + '" target="_blank" rel="noopener">' + esc(t("open_maps")) + '</a>';
+      return I18N.esc(txt) + ' <a href="' + url + '" target="_blank" rel="noopener">' + I18N.esc(I18N.t("open_maps")) + '</a>';
     }
-    if(p && p.district) return esc(t("d_"+p.district));
+    if(p && p.district) return I18N.esc(I18N.t("d_"+p.district));
     return "—";
   }
-(function(){
-  var t=I18N.t, L=I18N.L, esc=I18N.esc;
+
   var $=function(id){return document.getElementById(id);};
   var tab = "schedule", schedDate = Store.today();
   var headDate = Store.nextDay(new Date(), Store.headDays);

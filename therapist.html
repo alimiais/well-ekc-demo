@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=8">
+<link rel="stylesheet" href="css/well-theme.css?v=9">
 <style>
 .th-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
 .th-pick .ther-card{padding:18px}
@@ -71,22 +71,23 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=8"></script>
-<script src="js/store.js?v=8"></script>
+<script src="js/i18n.js?v=9"></script>
+<script src="js/store.js?v=9"></script>
 <script>
 
+(function(){
+  var t=I18N.t, L=I18N.L, esc=I18N.esc;
   function locationHtml(p, b){
     var loc = (b && b.location) || (p && p.location) || null;
     if(loc && loc.lat!=null && loc.lng!=null){
       var txt = Number(loc.lat).toFixed(5) + ", " + Number(loc.lng).toFixed(5) + (loc.note ? " · " + loc.note : "");
       var url = "https://maps.google.com/?q=" + encodeURIComponent(loc.lat + "," + loc.lng);
-      return esc(txt) + ' <a href="' + url + '" target="_blank" rel="noopener">' + esc(t("open_maps")) + '</a>';
+      return I18N.esc(txt) + ' <a href="' + url + '" target="_blank" rel="noopener">' + I18N.esc(I18N.t("open_maps")) + '</a>';
     }
-    if(p && p.district) return esc(t("d_"+p.district));
+    if(p && p.district) return I18N.esc(I18N.t("d_"+p.district));
     return "—";
   }
-(function(){
-  var t=I18N.t, L=I18N.L, esc=I18N.esc;
+
   var $=function(id){return document.getElementById(id);};
   var SKEY="well_ekc_th_session";
   var sel = null;            // therapist selected on login screen
@@ -227,7 +228,7 @@
       '<dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(p.channel)+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+
       (Store.pkgOf(p.pkg).includesKey?'<dt>'+esc(t("pkg_includes"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).includesKey))+'</dd>':'')+
-      (p.track!=="online"?'<dt>'+esc(t("location_lbl"))+'</dt><dd>'+locationHtml(p, b)+'</dd>':'')+
+      (p.track!=="online"?'<dt>'+esc(t("location_lbl"))+'</dt><dd>'+locationHtml(p, null)+'</dd>':'')+
       '<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd></dl>'+
       '<div class="balance-box" style="margin-top:12px"><div>'+esc(t("package_balance"))+'<br><span class="small">'+esc(t("used"))+': '+p.used+' · '+esc(t("total"))+': '+p.total+(bal.reserved?' · '+esc(t("reserved_n",{n:bal.reserved})):'')+'</span></div><div class="big">'+bal.remaining+'</div></div></div>';
   }
