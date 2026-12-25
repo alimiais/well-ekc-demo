@@ -67,8 +67,8 @@ The package contents (home visits + online follow-ups) are shown on the package 
 
 **Step 3 — Book the 1st session.**
 - Date picker (today or later).
-- Assigned therapist shown as the same-gender therapist.
-- District (Riyadh) selection — required.
+- The customer portal does not show an assigned therapist name or ID. It shows the general availability for the selected gender.
+- Home-visit location is chosen on an interactive Riyadh map (Leaflet + OpenStreetMap), centered at 24.7136, 46.6753, zoom 11. The customer taps the map or drags the pin. An optional address/landmark note can be added. The default pin is central Riyadh.
 - Hourly slots from the Unified Master Schedule; booked slots are shown as booked with their channel (cash / insurance).
 
 **Step 4 — Details & confirmation.**
@@ -82,7 +82,7 @@ The package contents (home visits + online follow-ups) are shown on the package 
 
 - The client opens **Appointments**, enters the mobile number (demo returning clients are offered as quick chips) and sees:
   - package name, total / used / remaining sessions, booked upcoming sessions,
-  - assigned therapist (same gender), saved district, PDPL consent date,
+  - saved visit location, PDPL consent date, without showing the assigned therapist,
   - upcoming appointments and past visits with progress notes.
 - Remaining sessions can be booked later by **the Customer, the Therapist, or the Admin**.
 - Only date and time are needed; saved details are reused.
@@ -223,3 +223,13 @@ Append-only log of all actions with timestamp, actor, action and reference; filt
 4. Therapist workspace and session flow.
 5. Admin: insurance desk, distribution, therapist lifecycle, audit.
 6. Integration with Well authentication and screening; end-to-end QA in AR/EN on mobile and desktop.
+
+
+## Customer availability, assignment, and location
+
+- The customer portal (`index.html`) never displays «المعالج المخصص لك», a therapist name, or a therapist ID, including booking steps, confirmation, and Appointments.
+- Home slots are the hourly grid 09:00–21:00 excluding 12:00.
+- **Aggregated gender-pool availability:** a slot is available to a customer of gender G while at least one active, non-suspended therapist of gender G is free at that date and time. The slot locks for gender G only when every active therapist of gender G is booked.
+- **Automatic background assignment:** on the first session and on a follow-up booked from Appointments, the system assigns an available active therapist of the customer's gender. If the patient already has an assigned active therapist of that gender who is free at the slot, that therapist is kept for continuity. Otherwise the least-loaded free active therapist of that gender is assigned.
+- Therapist and Admin portals continue to show the exact assigned therapist, per-therapist schedule columns, and Admin reassignment.
+- Location is stored as `location: { lat, lng, note }` on the patient, booking, and insurance request. Seeded demo patients without coordinates fall back to their saved district label. Therapist and Admin clinical files and booking details show the location and a Google Maps link `https://maps.google.com/?q=lat,lng`.

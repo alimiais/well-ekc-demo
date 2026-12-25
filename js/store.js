@@ -1,7 +1,7 @@
 /* Well EKC Demo — shared mock data store (100% fictional data) */
 (function () {
   "use strict";
-  var KEY = "well_ekc_demo_v3";
+  var KEY = "well_ekc_demo_v4";
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -226,6 +226,28 @@
     return null;
   }
   function isTaken(therapistId, date, time) { return !!slotBooking(therapistId, date, time); }
+  function normLocation(loc) {
+    if (!loc || loc.lat == null || loc.lng == null) return null;
+    var lat = Number(loc.lat), lng = Number(loc.lng);
+    if (!isFinite(lat) || !isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return null;
+    return { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, note: String(loc.note || "").trim() };
+  }
+  function therapistLoad(tid) {
+    return data.bookings.filter(function (b) { return b.therapistId === tid && b.status !== "cancelled" && b.status !== "rejected"; }).length;
+  }
+  // Continuity first: the patient's current assigned active same-gender therapist if free at this slot.
+  // Otherwise the least-loaded free active therapist of that gender.
+  function pickHomeTherapist(gender, date, time, patientId) {
+    var free = data.therapists.filter(function (th) { return th.gender === gender && th.status === "active" && !isTaken(th.id, date, time); });
+    if (!free.length) return null;
+    if (patientId) {
+      var cur = assignedTherapist(patientId);
+      if (cur && cur.status === "active" && cur.gender === gender && free.some(function (th) { return th.id === cur.id; })) return cur.id;
+    }
+    free.sort(function (a, b) { var d = therapistLoad(a.id) - therapistLoad(b.id); return d || (a.id < b.id ? -1 : 1); });
+    return free[0].id;
+  }
+
 
   // Customer view for a gender: a slot is free if ANY active therapist of that gender is free.
   // When locked, report the channel (cash / insurance / mixed) of the bookings holding it.
@@ -332,9 +354,18 @@
       touch(p);
     }
     if (o.pdpl !== false) p.pdplConsentAt = now;
+    if (!online) {
+      var picked = pickHomeTherapist(g, o.date, o.time, p.id);
+      if (!picked) return { ok: false, error: "taken" };
+      r.therapistId = picked;
+    }
+    var loc = online ? null : normLocation(o.location);
+    if (loc) p.location = loc;
     var b = { id: "B-" + (++data.seq), patientId: p.id, patientGender: normPG(p.patientGender) || pg, therapistId: r.therapistId, date: o.date, time: o.time,
       mode: online ? "online" : "home", channel: channel, status: "scheduled", customerNote: o.note || "", createdAt: now, updatedAt: now, bookedBy: "customer",
       sessionNo: online ? null : 1 };
+    if (loc) b.location = loc;
+    else if (!online && p.location) b.location = p.location;
     // Online consultation chosen as Insurance: booked directly by the client (confirmed), not a pending home-visit approval request
     if (online && channel === "insurance") b.insuranceStatus = "approved";
     data.bookings.push(b);
@@ -397,7 +428,12 @@
       r = { therapistId: thx.id };
     } else {
       r = resolveSlot(mode, gender, o.date, o.time);
-      if (!r.error && mode === "home") { var th0 = find(data.therapists, r.therapistId); if (!th0 || th0.gender !== gender) return { ok: false, error: "taken" }; }
+      if (!r.error && mode === "home") {
+        var pickedN = pickHomeTherapist(gender, o.date, o.time, p.id);
+        if (!pickedN) return { ok: false, error: "taken" };
+        r.therapistId = pickedN;
+        var th0 = find(data.therapists, r.therapistId); if (!th0 || th0.gender !== gender) return { ok: false, error: "taken" };
+      }
       if (r.error) return { ok: false, error: r.error };
     }
     // balance()/resolveSlot() re-read storage, so re-bind the live patient object before writing
@@ -409,6 +445,7 @@
     if (b.channel === "insurance") b.insuranceStatus = "approved";
     var actor = o.actor || "customer";
     b.bookedBy = actor;
+    if (mode !== "online" && p.location) b.location = p.location;
     data.bookings.push(b);
     if (!Array.isArray(p.editHistory)) p.editHistory = [];
     hist(p, actor, actor === "customer" ? "h_booked" : "h_booked_by", { id: b.id, date: b.date, time: b.time });
@@ -645,9 +682,11 @@
     if (!name || !/^05\d{8}$/.test(mob)) return { ok: false, error: "form" };
     if (!find(INSURANCE_PACKAGES, o.pkg)) return { ok: false, error: "pkg" };
     var ins = INSURERS[o.insurer] || (o.insurer ? { ar: String(o.insurer), en: String(o.insurer) } : INSURERS.bupa);
+    var locIns = normLocation(o.location);
     var r = { id: "INS-" + (++data.seq), name: { ar: name, en: name }, mobile: mob, patientGender: pg, district: o.district || "",
       track: "injuries", insurer: ins, policy: String(o.policy || "").trim() || ("POL-" + data.seq), pkg: o.pkg, status: "pending", createdAt: Date.now(),
       source: o.actor === "customer" ? "customer" : "admin", pdplConsentAt: o.pdpl ? Date.now() : null, note: String(o.note || "").trim() };
+    if (locIns) r.location = locIns;
     data.insurance.unshift(r);
     log(o.actor === "customer" ? "customer" : "admin", "a_insurance_created", r.id); save();
     return { ok: true, request: r };
@@ -691,9 +730,12 @@
       if (!Array.isArray(p.editHistory)) p.editHistory = [];
     }
     p.insurer = r.insurer; p.policy = r.policy;
+    if (r.location) p.location = r.location;
     hist(p, "admin", "h_package", { pkgId: r.pkg });
     var b = { id: "B-" + (++data.seq), patientId: p.id, patientGender: pg, therapistId: th.id, date: o.date, time: o.time, mode: "home",
       channel: "insurance", insuranceStatus: "approved", insuranceId: r.id, status: "scheduled", createdAt: Date.now(), bookedBy: "admin", sessionNo: 1 };
+    if (r.location) b.location = r.location;
+    else if (p.location) b.location = p.location;
     data.bookings.push(b);
     hist(p, "admin", "h_ins_approved", { id: b.id, date: b.date, time: b.time });
     r.status = "approved"; r.decidedAt = Date.now(); r.bookingId = b.id; r.patientId = p.id;
@@ -731,7 +773,7 @@
   window.Store = {
     KEY: KEY,
     get data() { return data; },
-    tracks: TRACKS, insurancePackages: INSURANCE_PACKAGES, districts: DISTRICTS, headDays: HEAD_DAYS,
+    tracks: TRACKS, insurancePackages: INSURANCE_PACKAGES, districts: DISTRICTS, normLocation: normLocation, headDays: HEAD_DAYS,
     homeSlots: homeSlots, headSlots: headSlots, today: today, iso: iso, addDays: addDays, nextDay: nextDay,
     weekday: weekday, isHeadDay: isHeadDay, headDates: headDates,
     patient: function (id) { return find(data.patients, id); },

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/well-theme.css?v=7">
+<link rel="stylesheet" href="css/well-theme.css?v=8">
 <style>
 .track-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:760px){.track-grid{grid-template-columns:1fr}}
@@ -85,9 +85,20 @@
 </div>
 </main>
 <footer class="footer" data-i18n="footer"></footer>
-<script src="js/i18n.js?v=7"></script>
-<script src="js/store.js?v=7"></script>
+<script src="js/i18n.js?v=8"></script>
+<script src="js/store.js?v=8"></script>
 <script>
+
+  function locationHtml(p, b){
+    var loc = (b && b.location) || (p && p.location) || null;
+    if(loc && loc.lat!=null && loc.lng!=null){
+      var txt = Number(loc.lat).toFixed(5) + ", " + Number(loc.lng).toFixed(5) + (loc.note ? " · " + loc.note : "");
+      var url = "https://maps.google.com/?q=" + encodeURIComponent(loc.lat + "," + loc.lng);
+      return esc(txt) + ' <a href="' + url + '" target="_blank" rel="noopener">' + esc(t("open_maps")) + '</a>';
+    }
+    if(p && p.district) return esc(t("d_"+p.district));
+    return "—";
+  }
 (function(){
   var t=I18N.t, L=I18N.L, esc=I18N.esc;
   var $=function(id){return document.getElementById(id);};
@@ -174,7 +185,7 @@
         return '<div class="item"><div class="grow"><b>'+esc(L(r.name))+'</b> <span class="small muted">'+esc(r.id)+'</span><div class="meta-row">'+
           (r.patientGender?'<span class="badge">'+esc(t(r.patientGender==="F"?"female":"male"))+'</span>':'<span class="badge warn">'+esc(t("r4_ins_gender_missing"))+'</span>')+
           '<span class="badge ins">'+esc(L(r.insurer))+'</span><span class="badge">'+esc(t("policy"))+': '+esc(r.policy)+'</span><span class="badge">'+esc(t(Store.pkgOf(r.pkg).nameKey))+'</span>'+
-          (r.district?'<span class="badge">'+esc(t("d_"+r.district))+'</span>':'')+'<span class="badge">'+esc(t("lbl_mobile"))+': <bdi dir="ltr">'+esc(r.mobile)+'</bdi></span>'+
+          (r.location?'<span class="badge">'+locationHtml(null, r)+'</span>':(r.district?'<span class="badge">'+esc(t("d_"+r.district))+'</span>':''))+'<span class="badge">'+esc(t("lbl_mobile"))+': <bdi dir="ltr">'+esc(r.mobile)+'</bdi></span>'+
           '<span class="badge '+c+'">'+esc(t("ins_"+r.status))+'</span>'+
           '<span class="badge">'+esc(t(r.source==="customer"?"ins_source_customer":"ins_source_admin"))+'</span>'+
           (bk?'<span class="badge ok">'+esc(t("r4_scheduled_bk"))+': '+esc(I18N.fmtDate(bk.date))+' — '+esc(bk.time)+' · '+esc(therName(bk.therapistId))+'</span>':'')+'</div></div>'+
@@ -330,7 +341,7 @@
 
     var b=Store.booking(id), p=Store.patient(b.patientId);
     $("bkBody").innerHTML='<div class="card"><dl class="kv"><dt>'+esc(t("booking_id"))+'</dt><dd>'+esc(b.id)+'</dd><dt>'+esc(t("lbl_name"))+'</dt><dd>'+esc(L(p.name))+'</dd><dt>'+esc(t("file_no"))+'</dt><dd>'+esc(p.id)+'</dd>'+
-      '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd><dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
+      '<dt>'+esc(t("datetime"))+'</dt><dd>'+esc(I18N.fmtDate(b.date))+' — '+esc(b.time)+'</dd>'+(b.mode!=="online"?'<dt>'+esc(t("location_lbl"))+'</dt><dd>'+locationHtml(p,b)+'</dd>':'')+'<dt>'+esc(t("therapist"))+'</dt><dd>'+esc(therName(b.therapistId))+'</dd><dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(b.channel)+'</dd>'+'<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+(Store.pkgOf(p.pkg).includesKey?'<dt>'+esc(t("pkg_includes"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).includesKey))+'</dd>':'')+'<dt>'+esc(t("package_balance"))+'</dt><dd>'+esc(t("remaining"))+': '+Math.max(0,p.total-p.used)+' '+esc(t("of_total",{n:p.total}))+'</dd></dl><div style="margin-top:8px">'+statusBadge(b.status)+'</div>'+
       (b.status==="cancelled"?'<div class="small muted" style="margin-top:6px">'+esc(t("cancel_reason_lbl"))+': '+esc(b.cancelReason||"—")+(b.cancelledAt?' · '+esc(I18N.fmtDateTime(b.cancelledAt)):'')+(b.cancelledBy?' · '+esc(actorLabel(b.cancelledBy)):'')+'</div>':'')+
       (b.note?'<div class="note-card" style="margin-top:10px"><b>'+esc(t("progress_note"))+'</b><br><span class="pain">'+b.note.pain+'/10</span> '+esc(L(b.note.intervention||b.note.text))+(b.note.recommendation&&L(b.note.recommendation)?'<br><b>'+esc(t("reco_lbl"))+':</b> '+esc(L(b.note.recommendation)):'')+'</div>':'')+
@@ -401,7 +412,7 @@
     var h='<div class="card"><div class="card-head"><h3>'+esc(L(p.name))+' <span class="small muted">'+esc(p.id)+'</span></h3>'+chBadge(p.channel)+'</div>'+
       '<dl class="kv"><dt>'+esc(t("lbl_mobile"))+'</dt><dd dir="ltr">'+esc(p.mobile)+'</dd>'+
       '<dt>'+esc(t("gender_lbl"))+'</dt><dd>'+(p.patientGender||p.genderPref?esc(t(fg?"female":"male")):'—')+'</dd>'+
-      '<dt>'+esc(t("district"))+'</dt><dd>'+(p.district?esc(t("d_"+p.district)):'—')+'</dd>'+
+      '<dt>'+esc(t("location_lbl"))+'</dt><dd>'+locationHtml(p, null)+'</dd>'+
       '<dt>'+esc(t("channel"))+'</dt><dd>'+chBadge(p.channel)+'</dd>'+
       '<dt>'+esc(t("package"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).nameKey))+'</dd>'+(Store.pkgOf(p.pkg).includesKey?'<dt>'+esc(t("pkg_includes"))+'</dt><dd>'+esc(t(Store.pkgOf(p.pkg).includesKey))+'</dd>':'')+
       '<dt>'+esc(t("pdpl_recorded"))+'</dt><dd>'+esc(p.pdplConsentAt?I18N.fmtDateTime(p.pdplConsentAt):"—")+'</dd></dl>'+

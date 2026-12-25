@@ -499,3 +499,41 @@ The demo keeps one shared store (`well_ekc_demo_v3`) so the customer, the Unifie
 - **Immutable lineage.** `patient_edit_history`, `progress_note_versions`, and `audit_log` are append-only. Application roles have no `UPDATE` or `DELETE` on them.
 - **Retention.** Clinical records, booking history, note versions, edit history, and audit logs are kept for the retention period required by Saudi Ministry of Health healthcare-record rules and the Saudi PDPL. During that period there is no application hard delete. Disposal after the retention period, if legally permitted, is a controlled archival process outside the booking, therapist, and admin screens.
 - **Demo reset.** The demo's Reset control restores fictional seed data for testing. It is not a production deletion path and must not be implemented as a hard delete of real clinical records.
+
+
+---
+
+## 9. Aggregated Availability, Background Assignment, and Map Location
+
+### 9.1 Customer visibility
+
+The customer portal shows the general schedule for the selected gender and does not show the assigned therapist name or ID. Therapist and Admin portals keep exact therapist names, per-therapist Master Schedule columns, and reassignment.
+
+### 9.2 Aggregated gender-pool rule
+
+For gender G and slot `(date, time)`, the customer slot is available if at least one therapist with `gender = G` and `status = active` has no locking booking at that slot. It is locked only when every active therapist of gender G is booked.
+
+### 9.3 Automatic assignment
+
+Customer first-session booking and customer follow-up booking assign the therapist in the background:
+
+1. Prefer the patient's current assigned therapist when that therapist is active, matches gender G, and is free at the slot.
+2. Otherwise assign the free active therapist of gender G with the fewest non-cancelled bookings.
+
+Staff booking that explicitly selects a therapist keeps that choice, subject to gender and availability checks.
+
+### 9.4 Location
+
+```sql
+ALTER TABLE patients ADD COLUMN lat DOUBLE PRECISION;
+ALTER TABLE patients ADD COLUMN lng DOUBLE PRECISION;
+ALTER TABLE patients ADD COLUMN address_note TEXT;
+ALTER TABLE bookings ADD COLUMN lat DOUBLE PRECISION;
+ALTER TABLE bookings ADD COLUMN lng DOUBLE PRECISION;
+ALTER TABLE bookings ADD COLUMN address_note TEXT;
+ALTER TABLE insurance_requests ADD COLUMN lat DOUBLE PRECISION;
+ALTER TABLE insurance_requests ADD COLUMN lng DOUBLE PRECISION;
+ALTER TABLE insurance_requests ADD COLUMN address_note TEXT;
+```
+
+Demo JSON shape: `location: { lat, lng, note }`. `note` is the optional address/landmark (`address_note`). Records created before the map keep `district` as a display fallback. Staff screens link coordinates with `https://maps.google.com/?q=lat,lng`.
